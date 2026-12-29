@@ -10,6 +10,14 @@ final class SlotGenerator
     /** @return list<array{\DateTimeImmutable, \DateTimeImmutable}> start and end of each slot */
     public static function split(\DateTimeImmutable $start, \DateTimeImmutable $end, int $minutes): array
     {
-        throw new \LogicException('TODO');
+        if ($minutes < 1) {
+            throw new \InvalidArgumentException('Duration must be positive');
+        }
+        $slots = [];
+        for ($from = $start; ($to = $from->modify("+$minutes minutes")) <= $end; $from = $to) {
+            $slots[] = [$from, $to];
+        }
+
+        return $slots;
     }
 }

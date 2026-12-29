@@ -8,6 +8,7 @@ use Anmeldung\Domain\Access;
 use Anmeldung\Domain\BookingData;
 use Anmeldung\Domain\BookingPhase;
 use Anmeldung\Domain\BookingResult;
+use Anmeldung\Domain\Email;
 use Anmeldung\Domain\Slot;
 
 /** All changes to bookings, including the mails they cause. Mails are sent after the database change. Paket B. */
@@ -19,37 +20,104 @@ final readonly class BookingService
 
     public function phase(): BookingPhase
     {
-        throw new \LogicException('TODO');
+        $window = $this->app->settings->bookingWindow();
+
+        return $window->phase($this->app->now, $this->app->slots->bookable($window, $this->app->now) !== []);
     }
 
     /** Books any free room at that time. */
     public function book(Access $access, ?int $categoryId, \DateTimeImmutable $startsAt, BookingData $data): BookingResult
     {
-        throw new \LogicException('TODO');
+        $categories = $this->app->categories->all();
+        if ($categories === []) {
+            $categoryId = null;
+        } elseif ($categoryId === null || !isset($categories[$categoryId])) {
+            return BookingResult::SlotUnavailable;
+        }
+        $email = Email::normalize($access->email);
+
+        $booked = $this->app->db->locked("booking|$email", function () use ($access, $email, $categoryId, $startsAt, $data): Slot|BookingResult {
+            if (count($this->app->slots->upcomingByEmail($email, $this->app->now)) >= $this->app->config->limits['bookings_per_email']) {
+                return BookingResult::LimitReached;
+            }
+            $window = $this->app->settings->bookingWindow();
+            foreach ($this->app->slots->bookable($window, $this->app->now, $categoryId) as $slot) {
+                if ($slot->startsAt == $startsAt
+                    && $this->app->bookings->insert($slot->id, $categoryId, $data, $access->email, $access->lang, '', $this->app->now) !== null
+                ) {
+                    return $this->app->slots->find($slot->id) ?? BookingResult::SlotUnavailable;
+                }
+            }
+
+            return BookingResult::SlotUnavailable;
+        });
+
+        if ($booked instanceof BookingResult) {
+            return $booked;
+        }
+        $this->app->notifications->booked($booked);
+
+        return BookingResult::Booked;
     }
 
     /** By the family itself: only own, not yet started appointments. No mail. */
     public function cancelOwn(Access $access, int $bookingId): bool
     {
-        throw new \LogicException('TODO');
+        $slot = $this->app->slots->findByBooking($bookingId);
+        $email = $slot?->booking?->email;
+
+        return $slot !== null && $email !== null
+            && Email::normalize($email) === Email::normalize($access->email)
+            && $slot->startsAt > $this->app->now
+            && $this->app->bookings->delete($bookingId);
     }
 
     /** By the school, ignoring period, limits and release dates. Sends the confirmation if there is an address. */
     public function bookManually(int $slotId, ?int $categoryId, BookingData $data, ?string $email, string $lang, string $note): bool
     {
-        throw new \LogicException('TODO');
+        $email = $email === '' ? null : $email;
+        if ($this->app->bookings->insert($slotId, $categoryId, $data, $email, $lang, $note, $this->app->now) === null) {
+            return false;
+        }
+        $slot = $this->app->slots->find($slotId);
+        if ($slot !== null) {
+            $this->app->notifications->booked($slot);
+        }
+
+        return true;
     }
 
     /** By the school. The slot becomes free again. Past appointments cause no mail. */
     public function cancel(int $bookingId, string $message = ''): bool
     {
-        throw new \LogicException('TODO');
+        $slot = $this->app->slots->findByBooking($bookingId);
+        if ($slot === null || !$this->app->bookings->delete($bookingId)) {
+            return false;
+        }
+        $this->app->notifications->cancelled($slot, $message);
+
+        return true;
     }
 
     /** By the school. False if the target is taken. */
     public function move(int $bookingId, int $newSlotId, string $message = ''): bool
     {
-        throw new \LogicException('TODO');
+        $old = $this->app->slots->findByBooking($bookingId);
+        if ($old === null) {
+            return false;
+        }
+        if ($old->id === $newSlotId) {
+            return true;
+        }
+        if (!$this->app->bookings->move($bookingId, $newSlotId, $this->app->now)) {
+            return false;
+        }
+        $slot = $this->app->slots->find($newSlotId);
+        if ($slot !== null) {
+            $this->app->notifications->moved($old, $slot, $message);
+        }
+
+        return true;
     }
 
     /**
@@ -60,6 +128,41 @@ final readonly class BookingService
      */
     public function deleteSlots(array $slotIds, string $message = ''): int
     {
-        throw new \LogicException('TODO');
+        $cancelled = 0;
+        foreach ($slotIds as $slotId) {
+            $cancelled += $this->deleteSlot($slotId, $message);
+        }
+
+        return $cancelled;
+    }
+
+    /** @return int 1 if a booking had to be cancelled */
+    private function deleteSlot(int $slotId, string $message): int
+    {
+        for ($attempt = 1;; $attempt++) {
+            $slot = $this->app->slots->find($slotId);
+            if ($slot === null) {
+                return 0;
+            }
+            try {
+                $cancelled = $this->app->db->transaction(function () use ($slot): bool {
+                    $cancelled = $slot->booking !== null && $this->app->bookings->delete($slot->booking->id);
+                    $this->app->slots->delete($slot->id);
+
+                    return $cancelled;
+                });
+                break;
+            } catch (\PDOException $error) {
+                // 1451: a family booked the slot in the meantime, so cancel that booking too.
+                if ($attempt >= 3 || ($error->errorInfo[1] ?? null) !== 1451) {
+                    throw $error;
+                }
+            }
+        }
+        if ($cancelled) {
+            $this->app->notifications->cancelled($slot, $message);
+        }
+
+        return (int) $cancelled;
     }
 }

@@ -17,6 +17,8 @@ $logo = $config->brandingUrl('logo');
 $favicon = $config->brandingUrl('favicon');
 $query = array_filter($request->query, is_string(...));
 unset($query['lang']);
+// "/link" only answers POST requests.
+$languagePath = $request->path === '/link' ? '/' : $request->path;
 ?>
 <!DOCTYPE html>
 <html lang="<?= e($t->lang) ?>" dir="<?= e($t->direction()) ?>">
@@ -43,7 +45,7 @@ unset($query['lang']);
         <ul>
             <?php foreach (Translator::LANGUAGES as $code => $name): ?>
                 <li><a lang="<?= e($code) ?>" hreflang="<?= e($code) ?>"
-                       href="<?= e($request->path . '?' . http_build_query([...$query, 'lang' => $code])) ?>"
+                       href="<?= e($languagePath . '?' . http_build_query([...$query, 'lang' => $code])) ?>"
                     <?= $code === $t->lang ? 'aria-current="true"' : '' ?>><?= e($name) ?></a></li>
             <?php endforeach ?>
         </ul>
