@@ -121,13 +121,13 @@ app/
   migrations/          001_init.php … (geben SQL-Anweisungen als Array zurück)
 vendor/                Composer, in .gitignore
 composer.json  composer.lock
-config.example.php     Vorlage. config.php ist in .gitignore und wird nie überschrieben
+config.example.php     nur Vorlage, Vorgabewerte stehen in Config::DEFAULTS. config.php ist in .gitignore und wird nie überschrieben
 cron.php               nur Kommandozeile: Erinnerungen und Aufräumen
 compose.yaml           Entwicklung: PHP 8.6 + Apache, MariaDB, Mailpit
 docker/  tests/  README.md   nicht für den Server nötig
 ```
 
-- Deployment: `app/`, `public/`, `composer.*`, `config.example.php` und `cron.php` auf den Server kopieren, dort Composer in Plesk
+- Deployment: `app/`, `public/`, `composer.*` und `cron.php` auf den Server kopieren, dort Composer in Plesk
   ausführen (ohne Entwicklungspakete). Dokumentenstamm der Domain ist `public/`. Keine Kommandozeile auf dem Server nötig.
 - Lokal nie eine `config.php` anlegen (würde beim Kopieren die des Servers überschreiben). Entwicklung: `docker/config.php`.
 - `config.php` gibt ein Array zurück.

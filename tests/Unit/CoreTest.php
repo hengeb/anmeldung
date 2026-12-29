@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Anmeldung\Tests\Unit;
 
+use Anmeldung\Config;
 use Anmeldung\Controller\Admin\SlotController;
 use Anmeldung\Controller\Family\AccessController;
 use Anmeldung\Domain\Access;
@@ -37,6 +38,32 @@ final class CoreTest extends TestCase
         self::assertNull($links->read('abc', $now));
         self::assertNull($links->read('', $now));
         self::assertNull(new LinkToken(new Crypto(str_repeat('x', 32)), '')->read($token, $now));
+    }
+
+    public function testExampleConfigListsAllOptions(): void
+    {
+        $keys = static fn(array $values): array => array_map(
+            static fn(mixed $value): ?array => is_array($value) ? array_keys($value) : null,
+            $values,
+        );
+
+        self::assertSame($keys(Config::DEFAULTS), $keys(require __DIR__ . '/../../config.example.php'));
+    }
+
+    public function testConfigFallsBackToDefaultsAndNamesMissingEntries(): void
+    {
+        $config = Config::load(__DIR__ . '/../config.php');
+        self::assertSame(4, $config->limits['bookings_per_email']);
+        self::assertSame('Musterschule', $config->mail['from_name']);
+
+        $file = (string) tempnam(sys_get_temp_dir(), 'config');
+        file_put_contents($file, "<?php return ['app_key' => '" . str_repeat('x', 32) . "', 'base_url' => 'https://test.example'];");
+        try {
+            $this->expectExceptionMessage('school.name, database.name, database.user, mail.host, mail.from');
+            Config::load($file);
+        } finally {
+            unlink($file);
+        }
     }
 
     public function testRouter(): void

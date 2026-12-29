@@ -120,10 +120,10 @@ final class ReviewTest extends DbTestCase
         self::assertNotFalse($server);
         $port = (int) substr((string) strrchr((string) stream_socket_get_name($server, false), ':'), 1);
         $file = (string) tempnam(sys_get_temp_dir(), 'cfg');
-        file_put_contents($file, '<?php return ' . var_export([
+        file_put_contents($file, '<?php return ' . var_export(array_replace_recursive(require __DIR__ . '/../config.php', [
             'app_key' => str_repeat('k', 32),
             'mail' => ['host' => '127.0.0.1', 'port' => $port, 'encryption' => ''],
-        ], true) . ';');
+        ]), true) . ';');
         $mailer = new SmtpMailer(Config::load($file));
         unlink($file);
         $mail = new Mail('kim@example.org', 'x', 'x', 'x');

@@ -1,6 +1,7 @@
 <?php
 
-// Kopieren nach config.php und anpassen. config.php wird bei Updates nie überschrieben.
+// Vorlage: kopieren nach config.php und anpassen. config.php wird bei Updates nie überschrieben.
+// Die Anwendung liest diese Datei nicht, die Vorgaben stehen in app/src/Config.php.
 return [
     // Mindestens 32 zufällige Zeichen, z. B. aus: openssl rand -hex 32
     // Eine Änderung macht alle bereits verschickten Links ungültig.
@@ -41,7 +42,7 @@ return [
         'user' => '',
         'password' => '',
         'from' => 'anmeldung@example.org',
-        'from_name' => 'Musterschule',
+        'from_name' => 'Musterschule', // leer = Name der Schule
         'reply_to' => '', // leer = from
     ],
 

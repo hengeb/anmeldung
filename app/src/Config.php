@@ -6,6 +6,41 @@ namespace Anmeldung;
 
 final readonly class Config
 {
+    /** Used for everything missing in config.php, so updates may add options safely. Keep config.example.php in step. */
+    public const array DEFAULTS = [
+        'app_key' => '',
+        'setup_token' => '',
+        'cron_token' => '',
+        'base_url' => '',
+        'timezone' => 'Europe/Berlin',
+        'school' => [
+            'name' => '',
+            'accent_color' => '#2B5CBC',
+            'logo' => 'branding/logo.png',
+            'favicon' => 'branding/favicon.ico',
+            'website' => '',
+            'imprint_url' => '',
+        ],
+        'database' => ['host' => 'localhost', 'port' => 3306, 'name' => '', 'user' => '', 'password' => ''],
+        'mail' => [
+            'host' => '',
+            'port' => 587,
+            'encryption' => 'tls',
+            'user' => '',
+            'password' => '',
+            'from' => '',
+            'from_name' => '',
+            'reply_to' => '',
+        ],
+        'limits' => [
+            'bookings_per_email' => 4,
+            'links_per_email_and_hour' => 3,
+            'links_per_ip_and_hour' => 40,
+            'bookings_per_ip_and_day' => 30,
+        ],
+        'trusted_proxies' => [],
+    ];
+
     /**
      * @param array{name: string, accent_color: string, logo: string, favicon: string, website: string, imprint_url: string} $school
      * @param array{host: string, port: int, name: string, user: string, password: string} $database
@@ -28,10 +63,9 @@ final readonly class Config
     ) {
     }
 
-    /** Missing entries fall back to config.example.php, so updates may add options safely. */
     public static function load(string $file): self
     {
-        $values = array_replace_recursive(require dirname(__DIR__, 2) . '/config.example.php', require $file);
+        $values = array_replace_recursive(self::DEFAULTS, require $file);
 
         if (strlen($values['app_key']) < 32) {
             throw new \RuntimeException('config.php: app_key muss mindestens 32 Zeichen lang sein.');
@@ -44,6 +78,22 @@ final readonly class Config
         }
         if (preg_match('/^#[0-9a-f]{6}$/i', $values['school']['accent_color']) !== 1) {
             throw new \RuntimeException('config.php: accent_color muss die Form #RRGGBB haben.');
+        }
+
+        $required = [
+            'base_url' => $values['base_url'],
+            'school.name' => $values['school']['name'],
+            'database.name' => $values['database']['name'],
+            'database.user' => $values['database']['user'],
+            'mail.host' => $values['mail']['host'],
+            'mail.from' => $values['mail']['from'],
+        ];
+        $missing = array_keys($required, '', true);
+        if ($missing !== []) {
+            throw new \RuntimeException('config.php: Angabe fehlt: ' . implode(', ', $missing));
+        }
+        if ($values['mail']['from_name'] === '') {
+            $values['mail']['from_name'] = $values['school']['name'];
         }
 
         return new self(

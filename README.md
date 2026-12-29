@@ -31,7 +31,7 @@ Repository: github.com/hengeb/anmeldung
 
 ## 3. Installation
 
-1. In den Ordner der (Sub-)Domain auf dem Webspace kopieren: `app/`, `public/`, `composer.json`, `composer.lock`, `config.example.php` und `cron.php`. Die versteckten Dateien `.htaccess` (in `app/` und in `public/`) gehören dazu. In Dateiprogrammen dafür versteckte Dateien anzeigen. `docker/`, `tests/` und die übrigen Dateien braucht der Server nicht.
+1. In den Ordner der (Sub-)Domain auf dem Webspace kopieren: `app/`, `public/`, `composer.json`, `composer.lock` und `cron.php`. Die versteckten Dateien `.htaccess` (in `app/` und in `public/`) gehören dazu. In Dateiprogrammen dafür versteckte Dateien anzeigen. `docker/`, `tests/` und die übrigen Dateien braucht der Server nicht.
 
    Dann den **Dokumentenstamm** der Domain auf den Unterordner `public` stellen (Plesk: „Hosting-Einstellungen“). Nur dieser Ordner darf aus dem Web erreichbar sein. Der Ordner muss `public` heißen.
 
@@ -43,7 +43,7 @@ Repository: github.com/hengeb/anmeldung
 
    Steht auf dem Server kein Composer zur Verfügung, den Befehl auf dem eigenen Rechner ausführen und den Ordner `vendor` mitkopieren.
 
-3. `config.example.php` nach `config.php` kopieren und ausfüllen:
+3. `config.example.php` als `config.php` neben `app/` und `public/` auf den Server kopieren und ausfüllen. Was darin fehlt, bekommt den Vorgabewert:
    - `app_key`: mindestens 32 zufällige Zeichen, z. B. mit `openssl rand -hex 32`. Eine Änderung macht alle verschickten Links ungültig.
    - `setup_token`: Zugang ohne E-Mail, siehe Schritt 5. Mindestens 20 zufällige Zeichen, z. B. mit `openssl rand -hex 32`.
    - `cron_token`: nur für den Cronjob per URL, z. B. ebenfalls mit `openssl rand -hex 32`. Leer bedeutet abgeschaltet.
@@ -85,7 +85,7 @@ Repository: github.com/hengeb/anmeldung
 ## 4. Aktualisieren
 
 1. Datenbank sichern.
-2. Die Dateien aus Schritt 1 der Installation neu kopieren. `config.php` und der Inhalt von `public/branding/` bleiben dabei erhalten. Beide liegen nicht im Repository. Prüfen, ob `config.example.php` neue Schlüssel enthält, und diese bei Bedarf in `config.php` übernehmen.
+2. Die Dateien aus Schritt 1 der Installation neu kopieren. `config.php` und der Inhalt von `public/branding/` bleiben dabei erhalten. Beide liegen nicht im Repository. Neue Einstellungen stehen in `config.example.php`. In `config.php` gehören sie nur, wenn die Vorgabe nicht passt.
 3. Composer erneut ausführen (Schritt 2 der Installation).
 4. Die Seite aufrufen. Die Datenbank wird über die Migrationen automatisch angepasst.
 
