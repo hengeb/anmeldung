@@ -162,7 +162,7 @@ final class App
     public function preferLanguage(string $lang): void
     {
         if (!isset(Translator::LANGUAGES[$this->request->str('lang')])) {
-            $this->view = $this->createView($lang, false);
+            $this->view = $this->createView($lang, true); // Pages without the token would not know the language.
         }
     }
 

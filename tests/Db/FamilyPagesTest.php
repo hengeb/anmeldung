@@ -320,6 +320,18 @@ final class FamilyPagesTest extends DbTestCase
         self::assertCount(1, $this->mailer->sent);
     }
 
+    public function testPrivacyLinksKeepTheLanguageOfThePersonalLink(): void
+    {
+        $this->openBooking();
+        $this->slot();
+        $path = '/t/' . $this->app->links->create(new Access('eltern@example.org', 'tr'), $this->app->now->modify('+1 day'));
+
+        // In the form and in the footer.
+        self::assertSame(2, substr_count($this->get("$path/buchen", self::SELECTION)->body, 'href="/datenschutz?lang=tr"'));
+        // An explicit choice still wins.
+        self::assertSame(2, substr_count($this->get("$path/buchen", self::SELECTION + ['lang' => 'pl'])->body, 'href="/datenschutz?lang=pl"'));
+    }
+
     /** The same path on every call within a test. */
     private function path(): string
     {
