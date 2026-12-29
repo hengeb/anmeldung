@@ -2,22 +2,28 @@
 /**
  * @var Anmeldung\Http\Request $request
  * @var Anmeldung\Service\Csrf $csrf
- * @var Closure(string, array<string, mixed>=): string $render
  * @var array<string, string> $errors
  */
+$aria = static fn (string $name): string => isset($errors[$name]) ? ' aria-invalid="true" aria-describedby="' . $name . '-error"' : '';
+$error = static fn (string $name): string => isset($errors[$name]) ? '<p class="error" id="' . $name . '-error">' . e($errors[$name]) . '</p>' : '';
 ?>
 <div class="card">
-    <h1>Ersteinrichtung</h1>
-    <p>Legen Sie das erste Konto an. Das Einrichtungstoken steht als <code>setup_token</code> in der <code>config.php</code>.</p>
+    <h1>Zugang mit Einrichtungstoken</h1>
+    <p>Für das erste Konto und für den Notfall, wenn keine E-Mails ankommen. Das Einrichtungstoken steht als <code>setup_token</code>
+        in der <code>config.php</code>. Leeren Sie es dort anschließend.</p>
     <form method="post" action="/admin/setup">
         <?= $csrf->field() ?>
         <div class="field">
             <label for="token">Einrichtungstoken</label>
-            <input id="token" name="token" type="password" autocomplete="off" required
-                <?php if (isset($errors['token'])): ?>aria-invalid="true" aria-describedby="token-error"<?php endif ?>>
-            <?php if (isset($errors['token'])): ?><p class="error" id="token-error"><?= e($errors['token']) ?></p><?php endif ?>
+            <input id="token" name="token" type="password" autocomplete="off" required<?= $aria('token') ?>>
+            <?= $error('token') ?>
         </div>
-        <?= $render('admin/users/fields', ['prefix' => 'new', 'name' => $request->str('username'), 'errors' => $errors]) ?>
-        <p class="actions"><button>Konto anlegen</button></p>
+        <div class="field">
+            <label for="email">Ihre E-Mail-Adresse</label>
+            <input id="email" name="email" type="email" value="<?= e($request->str('email')) ?>" maxlength="254" autocomplete="email" required<?= $aria('email') ?>>
+            <p class="hint">Gibt es noch kein Konto mit dieser Adresse, wird es angelegt.</p>
+            <?= $error('email') ?>
+        </div>
+        <p class="actions"><button>Anmelden</button></p>
     </form>
 </div>

@@ -54,6 +54,15 @@ final readonly class BookingRepository
         );
     }
 
+    /** By the family: everything else stays as it is, e.g. a note the school is writing at the same time. */
+    public function updateData(int $id, ?int $categoryId, BookingData $data, \DateTimeImmutable $now): void
+    {
+        $this->db->execute(
+            'UPDATE bookings SET category_id = ?, guardian_name = ?, phone = ?, child_names = ?, updated_at = ? WHERE id = ?',
+            [$categoryId, $data->guardianName, $data->phone, $data->childNames, $now, $id],
+        );
+    }
+
     /** Also re-arms the reminder, unless the new slot is so close that the mail about the move is reminder enough. Returns false if the target slot is taken or gone. */
     public function move(int $id, int $newSlotId, \DateTimeImmutable $now): bool
     {

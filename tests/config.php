@@ -2,7 +2,7 @@
 
 return [
     'app_key' => 'test-key-0123456789-0123456789-0123456789',
-    'setup_token' => 'setup-secret',
+    'setup_token' => 'setup-secret-0123456789',
     'cron_token' => 'cron-secret',
     'base_url' => 'https://test.example',
     'database' => [

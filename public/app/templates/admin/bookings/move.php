@@ -37,10 +37,12 @@ assert($booking !== null);
             </select>
             <?php if ($error !== null): ?><p class="error" id="error-slot"><?= e($error) ?></p><?php endif ?>
         </div>
+        <?php if ($booking->email !== null): ?>
         <div class="field">
             <label for="message">Nachricht an die Familie (optional)</label>
             <textarea id="message" name="message" rows="4" maxlength="2000"><?= e($message) ?></textarea>
         </div>
+        <?php endif ?>
         <div class="actions">
             <button>Verschieben</button>
             <a href="/admin">Abbrechen</a>

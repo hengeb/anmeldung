@@ -16,32 +16,32 @@ final class ExportTest extends DbTestCase
         $data = new BookingData('=HYPERLINK("x")', '+49 208 1', '@Kind');
         $this->app->bookings->insert($this->slot(), null, $data, 'a@example.org', 'tr', "Zwei; \"Zeilen\"", $this->app->now);
 
-        $response = $this->get('/admin/export.csv');
+        $response = $this->post('/admin/export.csv');
 
         self::assertStringStartsWith("\u{FEFF}Datum;Beginn;Ende;Raum;", $response->body);
         self::assertStringContainsString('01.02.2027;08:00;08:20;106;;"\'=HYPERLINK(""x"")";\'@Kind;"\'+49 208 1";a@example.org;Türkçe;', $response->body);
         self::assertStringNotContainsString('frei', $response->body);
         self::assertStringContainsString('attachment', $response->headers['Content-Disposition']);
-        self::assertSame('/admin?status=booked', $this->post('/admin/suche', ['q' => 'nichts', 'status' => 'booked'])->headers['Location']);
-        self::assertSame(1, substr_count($this->get('/admin/export.csv')->body, "\r\n"));
+        self::assertSame(1, substr_count($this->post('/admin/export.csv', ['ids' => ''])->body, "\r\n"));
     }
 
-    public function testPrintGroupsByRoomAndRespectsFilter(): void
+    public function testPrintGroupsByRoomAndContainsOnlyShownSlots(): void
     {
         $this->login();
-        $this->booking($this->slot(room: 'Aula'));
+        $aula = $this->slot(room: 'Aula');
+        $this->booking($aula);
         $this->slot(room: '12');
 
-        $body = $this->get('/admin/druck')->body;
+        $body = $this->post('/admin/druck')->body;
         self::assertStringContainsString('class="print-list"', $body);
         self::assertStringContainsString('Raum Aula', $body);
-        self::assertStringNotContainsString('Raum 12', $this->get('/admin/druck', ['status' => 'booked'])->body);
-        self::assertStringContainsString('data-label="Raum">12<', $this->get('/admin/druck', ['gruppe' => 'zeit'])->body);
+        self::assertStringNotContainsString('Raum 12', $this->post('/admin/druck', ['ids' => (string) $aula])->body);
+        self::assertStringContainsString('data-label="Raum">12<', $this->post('/admin/druck', ['gruppe' => 'zeit'])->body);
     }
 
     public function testRequiresLogin(): void
     {
-        self::assertSame(303, $this->get('/admin/export.csv')->status);
-        self::assertSame(303, $this->get('/admin/druck')->status);
+        self::assertSame(303, $this->post('/admin/export.csv')->status);
+        self::assertSame(303, $this->post('/admin/druck')->status);
     }
 }

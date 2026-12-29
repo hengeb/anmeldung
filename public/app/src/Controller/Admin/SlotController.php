@@ -4,10 +4,8 @@ declare(strict_types=1);
 
 namespace Anmeldung\Controller\Admin;
 
-use Anmeldung\App;
 use Anmeldung\Controller\Controller;
 use Anmeldung\Domain\Slot;
-use Anmeldung\Domain\SlotFilter;
 use Anmeldung\Http\HttpError;
 use Anmeldung\Http\Request;
 use Anmeldung\Http\Response;
@@ -19,7 +17,7 @@ final readonly class SlotController extends Controller
 
     public function index(Request $request): Response
     {
-        return $this->listPage($request, $this->lastForm(), []);
+        return $this->listPage($this->lastForm(), []);
     }
 
     public function create(Request $request): Response
@@ -50,7 +48,7 @@ final readonly class SlotController extends Controller
             }
         }
         if ($errors !== []) {
-            return $this->listPage($request, $form, $errors, 422);
+            return $this->listPage($form, $errors, 422);
         }
 
         $this->app->settings->set('slot_form', json_encode($form, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
@@ -72,23 +70,22 @@ final readonly class SlotController extends Controller
             $this->flash('Wegen Überschneidung im Raum übersprungen: ' . implode(', ', $skipped) . ' Uhr.', 'warning');
         }
 
-        return Response::redirect('/admin?neu=1');
+        return Response::redirect('/admin');
     }
 
     public function bulk(Request $request): Response
     {
         $slots = $this->app->slots->findMany($request->ints('ids'));
-        $back = self::listUrl($request->str('back'));
         if ($slots === []) {
             $this->flash('Bitte wählen Sie mindestens einen Termin aus.', 'error');
 
-            return Response::redirect($back);
+            return Response::redirect('/admin');
         }
         $ids = array_column($slots, 'id');
 
         switch ($request->str('action')) {
             case 'delete':
-                return $this->delete($request, $slots, $back);
+                return $this->delete($request, $slots);
             case 'bookable_from':
                 $date = $request->dateTime('bulk_bookable_from', 'Y-m-d\TH:i');
                 if ($date === null && $request->str('bulk_bookable_from') !== '') {
@@ -114,7 +111,7 @@ final readonly class SlotController extends Controller
                 $this->flash('Bitte wählen Sie eine Aktion.', 'error');
         }
 
-        return Response::redirect($back);
+        return Response::redirect('/admin');
     }
 
     public function edit(Request $request, int $id): Response
@@ -178,77 +175,8 @@ final readonly class SlotController extends Controller
         return Response::redirect('/admin');
     }
 
-    /** Names must not appear in URLs and server logs, so the search term lives in the session. */
-    public function search(Request $request): Response
-    {
-        if ($request->str('reset') !== '') {
-            $this->app->session->set('slot_search', '');
-
-            return Response::redirect('/admin');
-        }
-        $this->app->session->set('slot_search', mb_substr($request->str('q'), 0, 100));
-
-        return Response::redirect(self::listUrl(http_build_query(self::filterParams($request))));
-    }
-
-    private static function searchTerm(App $app): string
-    {
-        $term = $app->session->get('slot_search');
-
-        return is_string($term) ? $term : '';
-    }
-
-    /**
-     * The filter of the list, shared with export and print.
-     *
-     * @return array<string, string> only the parameters that are set
-     */
-    public static function filterParams(Request $request): array
-    {
-        return array_filter(
-            array_combine($keys = ['tag', 'typ', 'status', 'alle'], array_map($request->str(...), $keys)),
-            static fn (string $value): bool => $value !== '',
-        );
-    }
-
-    /** @return list<Slot> */
-    public static function filtered(App $app, Request $request): array
-    {
-        $day = $request->dateTime('tag', 'Y-m-d');
-        $status = $request->str('status');
-        $slots = $app->slots->filter(new SlotFilter(
-            from: $day === null && $request->str('alle') === '' ? $app->now->setTime(0, 0) : null,
-            day: $day,
-            categoryId: $request->int('typ'),
-            status: match ($status) {
-                'booked' => 'booked',
-                'free', 'unreleased' => 'free',
-                default => null,
-            },
-            search: self::searchTerm($app),
-        ));
-        if ($status !== 'unreleased') {
-            return $slots;
-        }
-        $start = $app->settings->bookingWindow()->start;
-
-        return array_values(array_filter(
-            $slots,
-            static fn (Slot $slot): bool => $slot->startsAt > $app->now
-                && ($start === null || max($start, $slot->bookableFrom ?? $start) > $app->now),
-        ));
-    }
-
-    private static function listUrl(string $query): string
-    {
-        parse_str($query, $params);
-        $params = self::filterParams(new Request('GET', '/admin', $params));
-
-        return '/admin' . ($params === [] ? '' : '?' . http_build_query($params));
-    }
-
     /** @param list<Slot> $slots */
-    private function delete(Request $request, array $slots, string $back): Response
+    private function delete(Request $request, array $slots): Response
     {
         $booked = array_values(array_filter($slots, static fn (Slot $slot): bool => $slot->booking !== null));
         $confirmed = $request->str('confirm') === '1';
@@ -256,7 +184,6 @@ final readonly class SlotController extends Controller
             return $this->page('admin/slots/delete', 'Termine löschen', [
                 'slots' => $slots,
                 'booked' => $booked,
-                'back' => $back,
             ]);
         }
 
@@ -286,7 +213,7 @@ final readonly class SlotController extends Controller
             $this->flash("$taken Termin(e) wurden inzwischen gebucht und nicht gelöscht.", 'warning');
         }
 
-        return Response::redirect($back);
+        return Response::redirect('/admin');
     }
 
     /** @param list<Slot> $slots */
@@ -386,10 +313,10 @@ final readonly class SlotController extends Controller
      * @param array<string, mixed> $form
      * @param array<string, string> $errors
      */
-    private function listPage(Request $request, array $form, array $errors, int $status = 200): Response
+    private function listPage(array $form, array $errors, int $status = 200): Response
     {
         $days = [];
-        foreach (self::filtered($this->app, $request) as $slot) {
+        foreach ($this->app->slots->all() as $slot) {
             $days[$slot->startsAt->format('Y-m-d')][] = $slot;
         }
 
@@ -397,9 +324,7 @@ final readonly class SlotController extends Controller
             'days' => $days,
             'form' => $form,
             'errors' => $errors,
-            'filter' => self::filterParams($request),
-            'search' => self::searchTerm($this->app),
-            'allDays' => $this->app->slots->days($request->str('alle') === '' ? $this->app->now->setTime(0, 0) : null),
+            'today' => $this->app->now->setTime(0, 0),
             'categories' => $this->app->categories->all(),
             'window' => $this->app->settings->bookingWindow(),
         ], $status);

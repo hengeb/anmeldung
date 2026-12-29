@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Anmeldung\Tests\Db;
 
 use Anmeldung\Domain\Slot;
-use Anmeldung\Domain\SlotFilter;
 use Anmeldung\Tests\DbTestCase;
 
 final class AdminSlotTest extends DbTestCase
@@ -23,7 +22,7 @@ final class AdminSlotTest extends DbTestCase
     /** @return list<Slot> */
     private function slots(): array
     {
-        return $this->app->slots->filter(new SlotFilter());
+        return $this->app->slots->all();
     }
 
     /** @return list<string> */
@@ -47,7 +46,7 @@ final class AdminSlotTest extends DbTestCase
 
     public function testCreateValidates(): void
     {
-        $this->app->categories->insert(1, ['de' => 'Regelzweig']);
+        $this->app->categories->insert(['de' => 'Regelzweig']);
         foreach ([['end' => '08:00'], ['duration' => '4'], ['room' => ''], ['date' => 'x'], ['end' => '23:00', 'duration' => '5', 'start' => '00:00'], []] as $change) {
             // the last case fails only because no category is chosen
             self::assertSame(422, $this->post('/admin/termine', $change + self::FORM)->status);
@@ -55,20 +54,21 @@ final class AdminSlotTest extends DbTestCase
         self::assertSame([], $this->slots());
     }
 
-    public function testListFiltersAndHidesPastSlots(): void
+    public function testListCarriesDataForTheFilterAndHidesPastDays(): void
     {
         $this->openBooking();
-        $this->slot('2027-01-05 08:00', 'past');
-        $this->slot('2027-02-01 08:00', 'open');
-        $this->slot('2027-02-01 09:00', 'later', bookableFrom: '2027-01-20 00:00');
+        $category = $this->app->categories->insert(['de' => 'Regelzweig']);
+        $this->slot('2027-01-05 08:00', 'past', [$category]);
+        $this->slot('2027-02-01 08:00', 'open', [$category]);
+        $this->slot('2027-02-01 09:00', 'later', [$category], '2027-01-20 00:00');
 
         $body = $this->get('/admin')->body;
-        self::assertStringNotContainsString('>past<', $body);
+        self::assertStringContainsString('<section data-day="2027-01-05" data-past hidden>', $body);
+        self::assertStringContainsString('<section data-day="2027-02-01" >', $body);
         self::assertStringContainsString('buchbar ab 20.01.2027', $body);
-        self::assertStringContainsString('>past<', $this->get('/admin', ['alle' => '1'])->body);
-        $unreleased = $this->get('/admin', ['status' => 'unreleased'])->body;
-        self::assertStringContainsString('>later<', $unreleased);
-        self::assertStringNotContainsString('>open<', $unreleased);
+        self::assertSame(2, substr_count($body, 'data-status="free"'));
+        self::assertSame(1, substr_count($body, 'data-status="free unreleased"'));
+        self::assertSame(3, substr_count($body, "data-types=\" $category \""));
     }
 
     public function testDeleteFreeSlotsAtOnceAndAskForBookedOnes(): void
@@ -82,9 +82,25 @@ final class AdminSlotTest extends DbTestCase
         self::assertStringContainsString('Alex Muster', $response->body);
         self::assertCount(2, $this->slots());
 
-        $response = $this->post('/admin/termine/aktion', ['action' => 'delete', 'ids' => [$free], 'back' => 'status=free&x=//evil']);
-        self::assertSame('/admin?status=free', $response->headers['Location']);
+        $response = $this->post('/admin/termine/aktion', ['action' => 'delete', 'ids' => [$free]]);
+        self::assertSame('/admin', $response->headers['Location']);
         self::assertSame([$booked], array_column($this->slots(), 'id'));
+    }
+
+    public function testDeleteWarnsOnlyAboutWhatApplies(): void
+    {
+        $ask = fn (int $id): string => $this->post('/admin/termine/aktion', ['action' => 'delete', 'ids' => [$id]])->body;
+        $this->booking($mailed = $this->slot());
+        $this->booking($unreachable = $this->slot('2027-02-01 09:00'), null);
+        $this->booking($past = $this->slot('2027-01-05 08:00'), null);
+
+        self::assertStringContainsString('per E-Mail benachrichtigt', $ask($mailed));
+        self::assertStringNotContainsString('keine E-Mail-Adresse', $ask($mailed));
+        self::assertStringContainsString('name="message"', $ask($mailed));
+        self::assertStringContainsString('keine E-Mail-Adresse', $ask($unreachable));
+        self::assertStringNotContainsString('name="message"', $ask($unreachable));
+        self::assertStringNotContainsString('keine E-Mail-Adresse', $ask($past));
+        self::assertStringNotContainsString('name="message"', $ask($past));
     }
 
     public function testConfirmedDeleteCancelsWithOneMail(): void
@@ -113,7 +129,7 @@ final class AdminSlotTest extends DbTestCase
 
     public function testBulkBookableFromAndCategories(): void
     {
-        $category = $this->app->categories->insert(1, ['de' => 'Regelzweig']);
+        $category = $this->app->categories->insert(['de' => 'Regelzweig']);
         $id = $this->slot();
 
         $this->post('/admin/termine/aktion', ['action' => 'bookable_from', 'bulk_bookable_from' => '2027-01-20T08:00', 'ids' => [$id]]);

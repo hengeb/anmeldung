@@ -50,6 +50,8 @@ final class App
     public readonly Maintenance $maintenance;
 
     private readonly string $nonce;
+    /** @var list<\Closure(): void> */
+    private array $deferred = [];
     private Request $request;
     private View $view;
 
@@ -71,7 +73,7 @@ final class App
         $this->links = new LinkToken($this->crypto, $config->baseUrl);
         $this->limiter = new RateLimiter($db, $this->crypto);
         $this->csrf = new Csrf($session);
-        $this->auth = new Auth($this->users, $session, $this->limiter, $now);
+        $this->auth = new Auth($this->users, $session, $this->crypto, $now);
         $this->notifications = new Notifications($this);
         $this->booking = new BookingService($this);
         $this->maintenance = new Maintenance($this);
@@ -102,10 +104,24 @@ final class App
         if (function_exists('fastcgi_finish_request')) {
             fastcgi_finish_request();
         }
-        try {
-            $this->maintenance->runIfDue();
-        } catch (\Throwable $error) {
-            self::log($error);
+        $this->afterResponse($this->maintenance->runIfDue(...));
+        $this->runDeferred();
+    }
+
+    /** For work whose duration must not delay the visitor or reveal anything. Needs PHP-FPM to have that effect. */
+    public function afterResponse(\Closure $task): void
+    {
+        $this->deferred[] = $task;
+    }
+
+    public function runDeferred(): void
+    {
+        while (($task = array_shift($this->deferred)) !== null) {
+            try {
+                $task();
+            } catch (\Throwable $error) {
+                self::log($error);
+            }
         }
     }
 

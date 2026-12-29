@@ -10,7 +10,6 @@ final readonly class Category
     /** @param array<string, string> $names by language */
     public function __construct(
         public int $id,
-        public int $position,
         public array $names,
     ) {
     }

@@ -6,8 +6,9 @@ namespace Anmeldung\Service;
 
 use Anmeldung\Domain\Access;
 use Anmeldung\Domain\Slot;
+use Anmeldung\Domain\User;
 
-/** Builds and sends all mails to families, in their language. */
+/** Builds and sends all mails: to families in their language, to the school in German. */
 final readonly class Notifications
 {
     public function __construct(private \Anmeldung\App $app)
@@ -24,6 +25,20 @@ final readonly class Notifications
             'button' => $t('mail.link.button'),
             'link' => $this->app->links->url($access, $this->app->now->modify('+24 hours')),
             'outro' => [$t('mail.link.ignore')],
+        ]);
+    }
+
+    /** Login of the school. */
+    public function login(User $user): bool
+    {
+        $t = $this->app->viewFor('de')->translator;
+
+        return $this->send(new Access($user->email, 'de'), 'Anmeldung in der Verwaltung', [
+            'greeting' => $t('mail.greeting'),
+            'intro' => ['mit diesem Link melden Sie sich in der Verwaltung an. Er gilt ' . Auth::LINK_MINUTES . ' Minuten und nur einmal.'],
+            'button' => 'Zur Anmeldung',
+            'link' => $this->app->config->baseUrl . '/admin/login/' . $this->app->auth->createToken($user),
+            'outro' => ['Geben Sie den Link nicht weiter. Wenn Sie ihn nicht angefordert haben, können Sie diese E-Mail ignorieren.'],
         ]);
     }
 

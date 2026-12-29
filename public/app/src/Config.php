@@ -36,6 +36,9 @@ final readonly class Config
         if (strlen($values['app_key']) < 32) {
             throw new \RuntimeException('config.php: app_key muss mindestens 32 Zeichen lang sein.');
         }
+        if ($values['setup_token'] !== '' && strlen($values['setup_token']) < 20) {
+            throw new \RuntimeException('config.php: setup_token muss leer oder mindestens 20 Zeichen lang sein.');
+        }
         if (preg_match('/^[A-Za-z0-9_-]*$/D', $values['cron_token']) !== 1) {
             throw new \RuntimeException('config.php: cron_token darf nur Buchstaben, Ziffern, _ und - enthalten.');
         }

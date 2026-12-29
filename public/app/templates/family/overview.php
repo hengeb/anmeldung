@@ -13,6 +13,7 @@
  * @var bool $limitReached
  * @var bool $booked
  * @var bool $cancelled
+ * @var bool $changed
  * @var DateTimeImmutable $now
  */
 use Anmeldung\Domain\BookingPhase;
@@ -25,13 +26,17 @@ use Anmeldung\Domain\BookingPhase;
 </div>
 <?php endif ?>
 <?php if ($cancelled): ?><div class="notice" data-kind="success" role="status"><p><?= e($t('cancel.done')) ?></p></div><?php endif ?>
+<?php if ($changed): ?><div class="notice" data-kind="success" role="status"><p><?= e($t('edit.done')) ?></p></div><?php endif ?>
 <h1><?= e($t('overview.title')) ?></h1>
 <?php if ($slots === []): ?><p><?= e($t('overview.none', ['email' => $email])) ?></p><?php endif ?>
 <?php foreach ($slots as $slot): ?>
 <section class="card">
     <?= $render('family/appointment', ['slot' => $slot, 'room' => true, 'category' => $categories[$slot->booking->categoryId ?? 0] ?? null]) ?>
     <?php if ($slot->startsAt > $now): ?>
-        <p class="actions"><a class="button button-secondary" href="<?= e($url("/t/$token/stornieren/{$slot->booking?->id}")) ?>"><?= e($t('overview.cancel')) ?></a></p>
+        <p class="actions">
+            <a class="button button-secondary" href="<?= e($url("/t/$token/aendern/{$slot->booking?->id}")) ?>"><?= icon('edit') ?> <?= e($t('book.change')) ?></a>
+            <a class="button button-danger" href="<?= e($url("/t/$token/stornieren/{$slot->booking?->id}")) ?>"><?= e($t('overview.cancel')) ?></a>
+        </p>
     <?php endif ?>
 </section>
 <?php endforeach ?>

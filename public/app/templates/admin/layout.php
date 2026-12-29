@@ -43,9 +43,9 @@ $menu = [
             <?php endforeach ?>
         </ul>
     </nav>
-    <form method="post" action="/admin/logout">
+    <form method="post" action="/admin/logout" title="Angemeldet als <?= e($user->email) ?>">
         <?= $csrf->field() ?>
-        <button class="button-secondary"><?= icon('logout') ?><?= e($user->username) ?> abmelden</button>
+        <button class="button-secondary"><?= icon('logout') ?>Abmelden</button>
     </form>
 </header>
 <?php endif ?>

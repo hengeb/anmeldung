@@ -16,30 +16,51 @@ final readonly class CategoryRepository
     public function all(): array
     {
         $categories = [];
-        foreach ($this->db->all('SELECT id, position, names FROM categories ORDER BY position, id') as $row) {
+        foreach ($this->db->all('SELECT id, names FROM categories ORDER BY position, id') as $row) {
             $id = (int) $row['id'];
-            $categories[$id] = new Category($id, (int) $row['position'], json_decode($row['names'], true, flags: JSON_THROW_ON_ERROR));
+            $categories[$id] = new Category($id, json_decode($row['names'], true, flags: JSON_THROW_ON_ERROR));
         }
 
         return $categories;
     }
 
-    /** @param array<string, string> $names by language, "de" is required */
-    public function insert(int $position, array $names): int
+    /**
+     * Appended at the end.
+     *
+     * @param array<string, string> $names by language, "de" is required
+     */
+    public function insert(array $names): int
     {
         return $this->db->insert(
-            'INSERT INTO categories (position, names) VALUES (?, ?)',
-            [$position, json_encode($names, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE)],
+            'INSERT INTO categories (position, names) SELECT COALESCE(MAX(position), 0) + 1, ? FROM categories',
+            [json_encode($names, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE)],
         );
     }
 
     /** @param array<string, string> $names */
-    public function update(int $id, int $position, array $names): void
+    public function update(int $id, array $names): void
     {
         $this->db->execute(
-            'UPDATE categories SET position = ?, names = ? WHERE id = ?',
-            [$position, json_encode($names, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE), $id],
+            'UPDATE categories SET names = ? WHERE id = ?',
+            [json_encode($names, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE), $id],
         );
+    }
+
+    /** Swaps places with the neighbour above or below. Renumbers all, so positions are always unique. */
+    public function move(int $id, bool $up): void
+    {
+        $this->db->transaction(function () use ($id, $up): void {
+            $ids = array_column($this->db->all('SELECT id FROM categories ORDER BY position, id FOR UPDATE'), 'id');
+            $from = array_search($id, array_map(intval(...), $ids), true);
+            $to = $from === false ? -1 : $from + ($up ? -1 : 1);
+            if ($from === false || !isset($ids[$to])) {
+                return;
+            }
+            [$ids[$from], $ids[$to]] = [$ids[$to], $ids[$from]];
+            foreach ($ids as $index => $categoryId) {
+                $this->db->execute('UPDATE categories SET position = ? WHERE id = ?', [$index + 1, $categoryId]);
+            }
+        });
     }
 
     /** Bookings keep existing without a category, slots lose the assignment. */

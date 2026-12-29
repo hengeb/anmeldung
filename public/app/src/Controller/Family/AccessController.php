@@ -9,6 +9,7 @@ use Anmeldung\Domain\Access;
 use Anmeldung\Domain\BookingData;
 use Anmeldung\Domain\BookingPhase;
 use Anmeldung\Domain\BookingResult;
+use Anmeldung\Domain\Category;
 use Anmeldung\Domain\Email;
 use Anmeldung\Domain\Slot;
 use Anmeldung\Http\HttpError;
@@ -20,6 +21,9 @@ use Anmeldung\Service\Translator;
 /** Everything behind a personal link. The token is secret: never log it. */
 final readonly class AccessController extends Controller
 {
+    /** Value of a time choice: two rooms at the same time are one choice. */
+    private const string TIME_FORMAT = 'Y-m-d\TH:i';
+
     public function overview(Request $request, string $token): Response
     {
         $access = $this->access($token);
@@ -39,6 +43,7 @@ final readonly class AccessController extends Controller
             'limitReached' => count($slots) >= $this->app->config->limits['bookings_per_email'],
             'booked' => $request->str('booked') === '1' && $slots !== [],
             'cancelled' => $request->str('cancelled') === '1',
+            'changed' => $request->str('changed') === '1',
         ]);
     }
 
@@ -56,16 +61,45 @@ final readonly class AccessController extends Controller
         return $access === null ? $this->invalidLink() : $this->step($request, $token, $access);
     }
 
+    public function edit(Request $request, string $token, int $id): Response
+    {
+        $access = $this->access($token);
+        if ($access === null) {
+            return $this->invalidLink();
+        }
+        $slot = $this->ownSlot($access, $id);
+        assert($slot->booking !== null);
+
+        return $this->editPage($token, $slot, $slot->booking->data, $slot->booking->categoryId);
+    }
+
+    /** Corrects the details. The slot stays booked all the time. */
+    public function update(Request $request, string $token, int $id): Response
+    {
+        $access = $this->access($token);
+        if ($access === null) {
+            return $this->invalidLink();
+        }
+        $slot = $this->ownSlot($access, $id);
+        $data = BookingData::fromRequest($request);
+        $chosen = $request->int('category');
+        $categoryId = isset($this->categoriesOf($slot)[$chosen ?? 0]) ? $chosen : $slot->booking?->categoryId;
+        $errors = $data->errors();
+        if ($errors !== []) {
+            return $this->editPage($token, $slot, $data, $categoryId, $errors);
+        }
+        $this->app->bookings->updateData($id, $categoryId, $data, $this->app->now);
+
+        return $this->backToOverview($request, $token, ['changed' => 1]);
+    }
+
     public function confirmCancel(Request $request, string $token, int $id): Response
     {
         $access = $this->access($token);
         if ($access === null) {
             return $this->invalidLink();
         }
-        $slot = array_find(
-            $this->upcoming($access),
-            fn (Slot $slot): bool => $slot->booking?->id === $id && $slot->startsAt > $this->app->now,
-        ) ?? throw HttpError::notFound();
+        $slot = $this->ownSlot($access, $id);
 
         return $this->page('family/cancel', $this->app->translator()('cancel.title'), ['token' => $token, 'slot' => $slot]);
     }
@@ -104,7 +138,7 @@ final readonly class AccessController extends Controller
 
         $posted = $request->isPost();
         $back = $request->str('back');
-        $selection = ['category' => $request->str('category'), 'day' => $request->str('day'), 'time' => $request->str('time')];
+        $selection = ['category' => $request->str('category'), 'slot' => $request->str('slot')];
         if ($back !== '') {
             $reset = array_slice(array_keys($selection), (int) array_search($back, array_keys($selection), true));
             $selection = [...$selection, ...array_fill_keys($reset, '')];
@@ -112,7 +146,7 @@ final readonly class AccessController extends Controller
         $data = $posted ? BookingData::fromRequest($request) : null;
 
         $categories = $this->app->categories->all();
-        $steps = [...(count($categories) > 1 ? ['category'] : []), 'day', 'time', 'details', 'review'];
+        $steps = [...(count($categories) > 1 ? ['category'] : []), 'slot', 'details', 'review'];
         // $selection by reference: the category is filled in below.
         $view = function (string $step, array $more = [], int $status = 200) use ($t, $token, $steps, &$selection, $data, $posted): Response {
             return $this->page('family/book', $t('book.title'), [
@@ -139,45 +173,33 @@ final readonly class AccessController extends Controller
             );
             $categoryId = array_find_key($offered, static fn ($category, int $id): bool => (string) $id === $selection['category']);
             if ($categoryId === null) {
-                return $view('category', ['choices' => array_map(
-                    static fn ($category): array => [$category->name($t->lang), ''],
-                    $offered,
-                )]);
+                return $view('category', ['choices' => array_map(static fn ($category): string => $category->name($t->lang), $offered)]);
             }
         }
         $selection['category'] = (string) $categoryId;
         $slots = $categoryId === null ? $all : $this->app->slots->bookable($window, $this->app->now, $categoryId);
 
-        $days = [];
-        foreach ($slots as $slot) {
-            $days[$slot->startsAt->format('Y-m-d')][] = $slot;
-        }
-        $daySlots = $days[$selection['day']] ?? [];
-        $slot = array_find($daySlots, static fn (Slot $slot): bool => $slot->startsAt->format('H:i') === $selection['time']);
-
-        $chooseDay = fn (?string $notice = null, int $status = 200): Response => $view('day', [
-            'choices' => array_map(
-                static fn (array $slots): array => [$t->date($slots[0]->startsAt), $t('home.free_count', ['count' => count($slots)])],
-                $days,
-            ),
-            'notice' => $notice,
-        ], $status);
-        $chooseTime = function (?string $notice = null, int $status = 200) use ($view, $t, $daySlots): Response {
-            $times = [];
-            foreach ($daySlots as $slot) {
-                $times[$slot->startsAt->format('H:i')] = [$t->time($slot->startsAt), ''];
+        $slot = array_find($slots, static fn (Slot $slot): bool => $slot->startsAt->format(self::TIME_FORMAT) === $selection['slot']);
+        if ($slot === null) {
+            $days = [];
+            foreach ($slots as $free) {
+                $day = $free->startsAt->format('Y-m-d');
+                $days[$day] ??= ['title' => $t->date($free->startsAt), 'count' => 0, 'times' => []];
+                $days[$day]['count']++;
+                // The same time in several rooms is offered once.
+                $days[$day]['times'][$free->startsAt->format(self::TIME_FORMAT)] = $t->time($free->startsAt);
             }
 
-            return $view('time', ['choices' => $times, 'notice' => $notice], $status);
-        };
-
-        // A choice that was made but is gone now.
-        $gone = $posted ? 'book.taken' : 'book.none_free';
-        if ($daySlots === []) {
-            return $chooseDay($selection['day'] === '' ? null : $gone);
-        }
-        if ($slot === null) {
-            return $chooseTime($selection['time'] === '' ? null : $gone);
+            return $view('slot', [
+                'days' => $days,
+                'chosenDay' => substr($request->str('slot'), 0, 10), // also after going back
+                // A choice that was made but is gone now.
+                'notice' => match (true) {
+                    $selection['slot'] === '' => null,
+                    $posted => 'book.taken',
+                    default => 'book.none_free',
+                },
+            ]);
         }
 
         $summary = ['slot' => $slot, 'category' => $categories[$categoryId ?? 0] ?? null, 'email' => $access->email];
@@ -236,6 +258,38 @@ final readonly class AccessController extends Controller
     private function invalidLink(): Response
     {
         return $this->page('family/link_invalid', $this->app->translator()('link_invalid.title'), [], 410);
+    }
+
+    /** @param array<string, string> $errors */
+    private function editPage(string $token, Slot $slot, BookingData $data, ?int $categoryId, array $errors = []): Response
+    {
+        return $this->page('family/edit', $this->app->translator()('book.change'), [
+            'token' => $token,
+            'slot' => $slot,
+            'data' => $data,
+            'errors' => $errors,
+            'categories' => $this->categoriesOf($slot),
+            'categoryId' => $categoryId,
+        ], $errors === [] ? 200 : 422);
+    }
+
+    /** @return array<int, Category> the class types this slot is meant for, and the one booked */
+    private function categoriesOf(Slot $slot): array
+    {
+        return array_filter(
+            $this->app->categories->all(),
+            static fn (int $id): bool => in_array($id, $slot->categoryIds, true) || $id === $slot->booking?->categoryId,
+            ARRAY_FILTER_USE_KEY,
+        );
+    }
+
+    /** An appointment of this family that has not started yet. */
+    private function ownSlot(Access $access, int $bookingId): Slot
+    {
+        return array_find(
+            $this->upcoming($access),
+            fn (Slot $slot): bool => $slot->booking?->id === $bookingId && $slot->startsAt > $this->app->now,
+        ) ?? throw HttpError::notFound();
     }
 
     /** @return list<Slot> */

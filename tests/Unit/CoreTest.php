@@ -46,6 +46,9 @@ final class CoreTest extends TestCase
         self::assertTrue(Router::requiresLogin('/admin'));
         self::assertTrue(Router::requiresLogin('/admin/export.csv'));
         self::assertFalse(Router::requiresLogin('/admin/login'));
+        self::assertFalse(Router::requiresLogin('/admin/login/abc'));
+        self::assertTrue(Router::requiresLogin('/admin/loginx'));
+        self::assertTrue(Router::requiresLogin('/admin/setup/x'));
         $this->expectException(HttpError::class);
         Router::match('GET', '/admin/exportXcsv');
     }

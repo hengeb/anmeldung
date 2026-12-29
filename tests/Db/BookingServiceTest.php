@@ -57,7 +57,7 @@ final class BookingServiceTest extends DbTestCase
     public function testRespectsReleaseDateAndCategory(): void
     {
         $this->openBooking();
-        $category = $this->app->categories->insert(1, ['de' => 'Regelzweig']);
+        $category = $this->app->categories->insert(['de' => 'Regelzweig']);
         $this->slot(categoryIds: [$category], bookableFrom: '2027-01-20');
 
         self::assertSame(BookingResult::SlotUnavailable, $this->book('a@example.org', $category));

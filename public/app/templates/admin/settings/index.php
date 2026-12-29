@@ -3,7 +3,9 @@
  * @var Anmeldung\Config $config
  * @var Anmeldung\Service\Csrf $csrf
  * @var Closure(string, array<string, mixed>=): string $render
- * @var array<string, string> $values
+ * @var Anmeldung\Domain\BookingWindow $window
+ * @var string $retentionDays
+ * @var array<string, string> $values for the form
  * @var array<string, string> $errors
  * @var array<mixed> $input
  * @var int|null $categoryForm
@@ -16,12 +18,23 @@ $attributes = static fn (string $field): string => 'id="' . $field . '" name="' 
 $error = static fn (string $field): string => isset($errors[$field])
     ? '<p class="error" id="' . $field . '-error">' . e($errors[$field]) . '</p>'
     : '';
-$nextPosition = $categories === [] ? 1 : max(array_column($categories, 'position')) + 1;
 ?>
 <h1>Einstellungen</h1>
 
 <section class="card">
     <h2>Buchung</h2>
+    <dl class="summary">
+        <div><dt>Beginn</dt><dd><?= $window->start === null ? 'nicht festgelegt, keine Buchung möglich' : e($window->start->format('d.m.Y, H:i')) . ' Uhr' ?></dd></div>
+        <div><dt>Ende</dt><dd><?= $window->end === null ? 'offen' : e($window->end->format('d.m.Y, H:i')) . ' Uhr' ?></dd></div>
+        <div><dt>Buchung pausiert</dt><dd><?= $window->paused ? 'ja' : 'nein' ?></dd></div>
+        <div><dt>Vorlauf</dt><dd><?= $window->leadHours ?> Stunden</dd></div>
+        <div><dt>Löschfrist</dt><dd><?= e($retentionDays) ?> Tage</dd></div>
+    </dl>
+    <p class="actions"><button type="button" command="show-modal" commandfor="booking-dialog"><?= icon('edit') ?>Ändern</button></p>
+</section>
+
+<dialog id="booking-dialog" aria-labelledby="booking-title" <?= $errors !== [] && $categoryForm === null ? 'open' : '' ?>>
+    <h2 id="booking-title">Buchung</h2>
     <form method="post" action="/admin/einstellungen">
         <?= $csrf->field() ?>
         <fieldset class="field">
@@ -55,44 +68,78 @@ $nextPosition = $categories === [] ? 1 : max(array_column($categories, 'position
             <p class="hint">Termine und Buchungen werden so viele Tage nach dem Termin gelöscht.</p>
             <?= $error('retention_days') ?>
         </div>
-        <p class="actions"><button><?= icon('check') ?>Speichern</button></p>
+        <div class="actions">
+            <button><?= icon('check') ?>Speichern</button>
+            <button type="button" class="button-secondary" command="close" commandfor="booking-dialog">Abbrechen</button>
+        </div>
     </form>
+</dialog>
+
+<section class="card" id="klassentypen">
+    <h2>Klassentypen</h2>
+    <?php if ($categories === []): ?>
+        <p>Keine Klassentypen eingerichtet. Eltern werden dann nicht danach gefragt.</p>
+    <?php else: ?>
+        <table class="cards">
+            <thead><tr><th scope="col">Name</th><th scope="col">Übersetzt</th><th scope="col">Reihenfolge</th><th scope="col">Aktionen</th></tr></thead>
+            <tbody>
+            <?php foreach ($categories as $category): ?>
+                <tr>
+                    <td data-label="Name"><?= e($category->name()) ?></td>
+                    <td data-label="Übersetzt"><?= e(implode(', ', array_diff_key(array_intersect_key(Anmeldung\Service\Translator::LANGUAGES, $category->names), ['de' => ''])) ?: 'nein') ?></td>
+                    <td data-label="Reihenfolge">
+                        <form method="post" action="/admin/klassentypen/<?= $category->id ?>/verschieben" class="actions">
+                            <?= $csrf->field() ?>
+                            <button class="button-secondary" name="direction" value="up" title="Nach oben" <?= $category->id === array_key_first($categories) ? 'disabled' : '' ?>><?= icon('arrow-up') ?><span class="visually-hidden"><?= e($category->name()) ?> nach oben</span></button>
+                            <button class="button-secondary" name="direction" value="down" title="Nach unten" <?= $category->id === array_key_last($categories) ? 'disabled' : '' ?>><?= icon('arrow-down') ?><span class="visually-hidden"><?= e($category->name()) ?> nach unten</span></button>
+                        </form>
+                    </td>
+                    <td data-label="Aktionen">
+                        <div class="actions">
+                            <button type="button" class="button-secondary" command="show-modal" commandfor="category<?= $category->id ?>-dialog"><?= icon('edit') ?>Bearbeiten<span class="visually-hidden">: <?= e($category->name()) ?></span></button>
+                            <button type="button" class="button-danger" command="show-modal" commandfor="category<?= $category->id ?>-delete"><?= icon('trash') ?>Löschen<span class="visually-hidden">: <?= e($category->name()) ?></span></button>
+                        </div>
+                    </td>
+                </tr>
+            <?php endforeach ?>
+            </tbody>
+        </table>
+    <?php endif ?>
+    <p class="actions"><button type="button" command="show-modal" commandfor="categorynew-dialog"><?= icon('plus') ?>Neuer Klassentyp</button></p>
 </section>
 
+<?php foreach ($categories as $category): ?>
+    <?= $render('admin/settings/category', [
+        'id' => $category->id,
+        'names' => $category->names,
+        'input' => $categoryForm === $category->id ? $input : [],
+        'error' => $categoryForm === $category->id ? $errors['category'] : null,
+    ]) ?>
+    <dialog id="category<?= $category->id ?>-delete" aria-labelledby="category<?= $category->id ?>-delete-title">
+        <h2 id="category<?= $category->id ?>-delete-title">„<?= e($category->name()) ?>“ löschen</h2>
+        <form method="post" action="/admin/klassentypen/<?= $category->id ?>/loeschen">
+            <?= $csrf->field() ?>
+            <p class="notice" data-kind="warning">Termine, die nur diesem Klassentyp zugeordnet sind, können danach nicht mehr gebucht werden.</p>
+            <div class="actions">
+                <button class="button-danger"><?= icon('trash') ?>Löschen</button>
+                <button type="button" class="button-secondary" command="close" commandfor="category<?= $category->id ?>-delete" autofocus>Abbrechen</button>
+            </div>
+        </form>
+    </dialog>
+<?php endforeach ?>
+<?= $render('admin/settings/category', [
+    'id' => null,
+    'names' => [],
+    'input' => $categoryForm === 0 ? $input : [],
+    'error' => $categoryForm === 0 ? $errors['category'] : null,
+]) ?>
+
+<?php if ($config->setupToken !== ''): ?>
 <section class="card">
-    <h2>Klassentypen</h2>
-    <?php if ($categoryForm !== null): ?>
-        <p class="notice" data-kind="error" role="alert"><?= e($errors['category']) ?></p>
-    <?php endif ?>
-    <?php foreach ($categories as $category): ?>
-        <details <?= $categoryForm === $category->id ? 'open' : '' ?>>
-            <summary><?= e($category->name()) ?></summary>
-            <?= $render('admin/settings/category', [
-                'id' => $category->id,
-                'names' => $category->names,
-                'position' => $category->position,
-                'input' => $categoryForm === $category->id ? $input : [],
-            ]) ?>
-            <details>
-                <summary><?= icon('trash') ?>Löschen<span class="visually-hidden">: <?= e($category->name()) ?></span></summary>
-                <form method="post" action="/admin/klassentypen/<?= $category->id ?>/loeschen">
-                    <?= $csrf->field() ?>
-                    <p class="notice" data-kind="warning">Termine, die nur diesem Klassentyp zugeordnet sind, können danach nicht mehr gebucht werden.</p>
-                    <p class="actions"><button class="button-danger">„<?= e($category->name()) ?>“ löschen</button></p>
-                </form>
-            </details>
-        </details>
-    <?php endforeach ?>
-    <details <?= $categoryForm === 0 || $categories === [] ? 'open' : '' ?>>
-        <summary><?= icon('plus') ?>Neuer Klassentyp</summary>
-        <?= $render('admin/settings/category', [
-            'id' => null,
-            'names' => [],
-            'position' => $nextPosition,
-            'input' => $categoryForm === 0 ? $input : [],
-        ]) ?>
-    </details>
+    <h2>Notzugang</h2>
+    <p class="notice" data-kind="warning">Der Zugang mit Einrichtungstoken ist offen. Leeren Sie <code>setup_token</code> in der <code>config.php</code>, wenn Sie ihn nicht mehr brauchen.</p>
 </section>
+<?php endif ?>
 
 <section class="card">
     <h2>Verbindung</h2>
@@ -100,13 +147,10 @@ $nextPosition = $categories === [] ? 1 : max(array_column($categories, 'position
     <p class="hint">Stimmt sie nicht mit Ihrer öffentlichen IP-Adresse überein, tragen Sie sie in der <code>config.php</code> unter <code>trusted_proxies</code> ein. Sonst teilen sich alle Eltern dieselbe Grenze für Anfragen und Buchungen.</p>
 </section>
 
+<?php if (!$cronActive): ?>
 <section class="card">
     <h2>Cronjob</h2>
-    <?php if ($cronActive): ?>
-        <p class="notice" data-kind="success">Der Cronjob läuft.</p>
-    <?php else: ?>
-        <p class="notice" data-kind="warning">Es ist kein laufender Cronjob erkennbar. Erinnerungsmails kommen dann möglicherweise nicht rechtzeitig.</p>
-    <?php endif ?>
+    <p class="notice" data-kind="warning">Es ist kein laufender Cronjob erkennbar. Erinnerungsmails kommen dann möglicherweise nicht rechtzeitig.</p>
     <p>Letzter Lauf: <?= e($lastRun?->format('d.m.Y H:i') ?? 'noch nie') ?></p>
     <p>Richten Sie alle <?= Anmeldung\Service\Maintenance::INTERVAL_MINUTES ?> Minuten einen der folgenden Aufrufe ein:</p>
     <dl class="summary">
@@ -120,3 +164,4 @@ $nextPosition = $categories === [] ? 1 : max(array_column($categories, 'position
         </dd></div>
     </dl>
 </section>
+<?php endif ?>

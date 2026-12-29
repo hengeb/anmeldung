@@ -2,19 +2,20 @@
 /**
  * @var array<string, array<string, list<Anmeldung\Domain\Slot>>> $lists day => room ('' = all) => slots
  * @var bool $byTime
- * @var array<string, string> $filter
+ * @var Anmeldung\Service\Csrf $csrf
+ * @var string $ids comma separated
  * @var array<int, Anmeldung\Domain\Category> $categories
  * @var Anmeldung\Service\Translator $t
  */
-$other = http_build_query($filter + ($byTime ? [] : ['gruppe' => 'zeit']));
-$back = http_build_query($filter);
 ?>
 <div class="print-list">
-    <p class="actions no-print">
-        <a href="/admin<?= $back === '' ? '' : '?' . e($back) ?>"><?= icon('arrow-left') ?>Zurück</a>
-        <a href="/admin/druck<?= $other === '' ? '' : '?' . e($other) ?>"><?= $byTime ? 'Nach Räumen ordnen' : 'Nach Uhrzeit ordnen' ?></a>
+    <form method="post" action="/admin/druck" class="actions no-print">
+        <?= $csrf->field() ?>
+        <input type="hidden" name="ids" value="<?= e($ids) ?>">
+        <a href="/admin"><?= icon('arrow-left') ?>Zurück</a>
+        <button class="button-secondary" name="gruppe" value="<?= $byTime ? 'raum' : 'zeit' ?>"><?= $byTime ? 'Nach Räumen ordnen' : 'Nach Uhrzeit ordnen' ?></button>
         <span>Zum Drucken die Druckfunktion des Browsers verwenden.</span>
-    </p>
+    </form>
     <h1>Tagesliste</h1>
     <?php if ($lists === []): ?><p>Keine Termine gefunden.</p><?php endif ?>
     <?php foreach ($lists as $rooms): ?>

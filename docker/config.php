@@ -6,8 +6,8 @@ return [
     // Eine Änderung macht alle bereits verschickten Links ungültig.
     'app_key' => 'nur-fuer-die-entwicklung-0123456789abcdef',
 
-    // Schützt die Ersteinrichtung unter /admin/setup. Danach leeren.
-    'setup_token' => 'setup',
+    // Zugang ohne E-Mail unter /admin/setup
+    'setup_token' => 'nur-fuer-die-entwicklung',
 
     // Für Cronjobs per URL: https://…/cron/<cron_token>. Leer = abgeschaltet.
     'cron_token' => 'cron',

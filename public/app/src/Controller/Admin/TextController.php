@@ -18,7 +18,7 @@ final readonly class TextController extends Controller
 
     public function index(Request $request): Response
     {
-        return $this->page('admin/texts/index', 'Texte', ['translated' => $this->app->texts->translated()]);
+        return $this->page('admin/texts/index', 'Texte', ['changes' => $this->app->texts->changes()]);
     }
 
     public function edit(Request $request, string $key, string $lang): Response
@@ -55,6 +55,7 @@ final readonly class TextController extends Controller
             'key' => $key,
             'lang' => $lang,
             'html' => $html,
+            'changes' => $this->app->texts->changes()[$key],
             'german' => $lang === 'de' ? '' : $this->app->texts->html($key, 'de'),
             'error' => $error,
         ], $error === null ? 200 : 422);

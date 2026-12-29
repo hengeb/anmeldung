@@ -20,7 +20,7 @@ final readonly class UserRepository
     /** @return list<User> */
     public function all(): array
     {
-        return array_map(self::hydrate(...), $this->db->all('SELECT * FROM users ORDER BY username'));
+        return array_map(self::hydrate(...), $this->db->all('SELECT * FROM users ORDER BY email'));
     }
 
     public function find(int $id): ?User
@@ -30,38 +30,31 @@ final readonly class UserRepository
         return $row === null ? null : self::hydrate($row);
     }
 
-    public function findByName(string $username): ?User
+    /** Ignores case. */
+    public function findByEmail(string $email): ?User
     {
-        $row = $this->db->one('SELECT * FROM users WHERE username = ?', [$username]);
+        $row = $this->db->one('SELECT * FROM users WHERE email = ?', [$email]);
 
         return $row === null ? null : self::hydrate($row);
     }
 
-    /** @return int|null null if the name is taken */
-    public function insert(string $username, #[\SensitiveParameter] string $password, \DateTimeImmutable $now): ?int
+    /** @return int|null null if the address is taken */
+    public function insert(string $email, \DateTimeImmutable $now): ?int
     {
         try {
-            return $this->db->insert(
-                'INSERT INTO users (username, password_hash, created_at) VALUES (?, ?, ?)',
-                [$username, password_hash($password, PASSWORD_DEFAULT), $now],
-            );
+            return $this->db->insert('INSERT INTO users (email, created_at) VALUES (?, ?)', [$email, $now]);
         } catch (\PDOException $error) {
             return Database::isDuplicateKey($error) ? null : throw $error;
         }
     }
 
-    /** Ends all sessions of the user. */
-    public function setPassword(int $id, #[\SensitiveParameter] string $password): void
+    /** False if there was another login since $loginCount was read. */
+    public function recordLogin(int $id, int $loginCount, \DateTimeImmutable $now): bool
     {
-        $this->db->execute(
-            'UPDATE users SET password_hash = ?, session_version = session_version + 1 WHERE id = ?',
-            [password_hash($password, PASSWORD_DEFAULT), $id],
-        );
-    }
-
-    public function recordLogin(int $id, \DateTimeImmutable $now): void
-    {
-        $this->db->execute('UPDATE users SET last_login_at = ? WHERE id = ?', [$now, $id]);
+        return $this->db->execute(
+            'UPDATE users SET login_count = login_count + 1, last_login_at = ? WHERE id = ? AND login_count = ?',
+            [$now, $id, $loginCount],
+        ) === 1;
     }
 
     public function delete(int $id): void
@@ -72,12 +65,6 @@ final readonly class UserRepository
     /** @param array<string, mixed> $row */
     private static function hydrate(array $row): User
     {
-        return new User(
-            (int) $row['id'],
-            $row['username'],
-            $row['password_hash'],
-            (int) $row['session_version'],
-            Database::date($row['last_login_at']),
-        );
+        return new User((int) $row['id'], $row['email'], (int) $row['login_count'], Database::date($row['last_login_at']));
     }
 }

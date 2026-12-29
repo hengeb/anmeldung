@@ -30,20 +30,28 @@ final readonly class TextRepository
         return $this->db->value('SELECT html FROM content_texts WHERE text_key = ? AND lang = ?', [$key, $lang]);
     }
 
-    /** @return array<string, list<string>> text key => languages that have a text */
-    public function translated(): array
+    /** @return array<string, array<string, \DateTimeImmutable>> text key => language => last change, for existing texts */
+    public function changes(): array
     {
         $result = array_fill_keys(array_keys(self::KEYS), []);
-        foreach ($this->db->all('SELECT text_key, lang FROM content_texts') as $row) {
-            $result[$row['text_key']][] = $row['lang'];
+        foreach ($this->db->all('SELECT text_key, lang, updated_at FROM content_texts') as $row) {
+            $result[$row['text_key']][$row['lang']] = new \DateTimeImmutable($row['updated_at']);
         }
 
         return $result;
     }
 
-    /** An empty text is deleted, so that the fallback applies again. Sanitize before calling. */
+    /**
+     * An empty text is deleted, so that the fallback applies again. Sanitize before calling.
+     *
+     * Saving an unchanged translation confirms that it is up to date. Saving the unchanged German text
+     * must not make its translations look outdated, so its date stays.
+     */
     public function set(string $key, string $lang, string $html, \DateTimeImmutable $now): void
     {
+        if ($lang === 'de' && $html === $this->get($key, 'de')) {
+            return;
+        }
         if ($html === '') {
             $this->db->execute('DELETE FROM content_texts WHERE text_key = ? AND lang = ?', [$key, $lang]);
         } else {

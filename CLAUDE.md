@@ -9,7 +9,7 @@ Produktiv: https://anmeldung.gymnasium-broich.de · Repo: github.com/hengeb/anme
 ## 1. Grundsätze
 
 - PHP 8.6, MariaDB, serverseitiges HTML. Kein Framework, kein Build-Schritt.
-- Elternbereich funktioniert vollständig ohne JavaScript. JS nur im Admin-Bereich und nur als Ergänzung.
+- Elternbereich funktioniert vollständig ohne JavaScript. JS nur im Admin-Bereich und nur als Ergänzung (nur mit JS: Filter und Sammelaktionen).
 - Smartphone zuerst (ab 320 px), barrierearm (WCAG 2.2 AA).
 - Datenschutz: keine externen Ressourcen, kein Tracking, keine Cookies für Eltern, nur nötige Daten, automatische Löschung.
 - Schulneutral: nichts Schulspezifisches im Repo. Name, Farbe und Links stehen in `config.php`, Logo und Favicon liegen in
@@ -38,7 +38,7 @@ und es gibt keine „vergessenen Bestätigungen“, bei denen Eltern sich fälsc
 2. **Link anfordern** `POST /link`: Antwort immer gleich, egal ob die Adresse bekannt ist.
 3. **Zugangslink** `GET /t/{token}`: GET ändert nie Daten (Mailscanner rufen Links vorab auf).
    Zeigt die Buchungen der Adresse (jeweils stornierbar, mit Rückfrage) und „Termin buchen“, solange das Limit nicht erreicht ist.
-   Buchen: Klassentyp → Tag → Uhrzeit → Angaben → Übersicht → `POST` bucht verbindlich.
+   Buchen: Klassentyp → Termin (alle Tage aufklappbar mit Uhrzeiten auf einer Seite) → Angaben → Übersicht → `POST` bucht verbindlich.
 4. **Bestätigungsmail** mit Tag, Uhrzeit, Raum, Infotext und Verwaltungslink, gültig bis zum Terminende.
 5. **Erinnerungsmail** 24 Stunden vor dem Termin.
 
@@ -49,9 +49,11 @@ Einzelheiten:
 - Ohne eingerichtete Klassentypen entfällt der Schritt, bei nur einem wird er übersprungen.
 - Gleiche Uhrzeit in mehreren Räumen erscheint einmal. Der Server vergibt einen freien Raum.
 - Auswahl steckt in der URL bzw. in versteckten Feldern, keine Session. Alles wird beim Buchen neu geprüft.
-- Ist der Termin inzwischen vergeben: zurück zur Uhrzeitwahl mit Hinweis, eingegebene Daten bleiben erhalten.
+- Ist der Termin inzwischen vergeben: zurück zur Terminwahl mit Hinweis, eingegebene Daten bleiben erhalten.
 - Pflichtfelder: Name Erziehungsberechtigte/r, Telefon, Name des Kindes/der Kinder. E-Mail kommt aus dem Token.
   Weitere Felder kommen voraussichtlich später dazu, daher alle Feldregeln an einer Stelle (`Domain\BookingData`).
+- Eltern ändern ihre Angaben und den Klassentyp (soweit der Termin mehrere erlaubt) bis zum Terminbeginn selbst
+  (`/t/{token}/aendern/{id}`). Der Termin bleibt dabei gebucht, es geht keine Mail raus, die Notiz der Schule bleibt unberührt.
 - Geschwister werden getrennt gebucht, deshalb mehrere Buchungen pro Adresse.
 
 ## 4. Schutz vor Massenbuchung
@@ -72,25 +74,36 @@ Restrisiko: Wer viele echte Postfächer bei großen Anbietern und viele IPs besi
 
 ## 5. Admin-Bereich `/admin` (nur Deutsch)
 
-- **Termine** (Startseite): eine Tabelle aus Terminen und Buchungen, nach Tagen gruppiert. Filter: Tag, Klassentyp,
-  frei/gebucht/noch nicht freigeschaltet, Suche nach Name. Auf dem Handy als Karten.
+- **Anmeldung** ohne Passwort: `/admin/login` verschickt einen Link an die Adresse des Kontos (15 Minuten gültig, nur einmal, `users.login_count`
+  im Token). GET zeigt nur einen Knopf, erst POST meldet an. Antwort immer gleich, Versand erst nach der Antwort (`App::afterResponse`).
+  Grenzen pro Stunde: 30 pro IP, 5 pro IP und Adresse, 20 pro Adresse. Abmeldung nach 2 Stunden ohne Aktivität (`Session::IDLE_SECONDS`).
+- **Termine** (Startseite): eine Tabelle aus Terminen und Buchungen, nach Tagen gruppiert. Auf dem Handy als Karten. Der Server liefert alle
+  Termine (vergangene Tage ausgeblendet), `admin.js` filtert sofort bei der Eingabe: Tag, Klassentyp, frei/gebucht/noch nicht freigeschaltet,
+  Suche in allen Spalten. Der Filter bleibt im Tab (`sessionStorage`) bis zur Abmeldung.
   - Termin: bearbeiten, Löschen-Knopf direkt in der Zeile. Ist er gebucht, erst Warnung mit Namen, dann Absage per Mail und Löschung.
+    Hinweis auf fehlende Adresse und Nachrichtenfeld nur, wenn sie zutreffen.
   - Buchung: bearbeiten, absagen (Zeitslot bleibt und wird frei), auf freien Termin verschieben, von Hand anlegen
     (E-Mail optional, für telefonische Anmeldungen). Absage und Verschieben lösen immer eine Mail aus, wenn eine Adresse
     vorliegt, mit optionaler Nachricht der Schule. Die Absage enthält einen Link für eine neue Buchung.
-  - Sammelaktionen: löschen (gleiche Warnung und Mails), „buchbar ab“, Raum oder Klassentypen setzen.
-- **Termine anlegen**, auf derselben Seite: Datum, Startzeit, Endzeit, Dauer, Raum, Klassentypen (mehrere möglich),
+  - Auswahl: Klick auf eine Zeile (nicht auf „Aktionen“), mit gedrückter Maustaste über mehrere Zeilen und Tage, am Rand scrollt
+    die Seite mit. In der Spalte „Buchung“ lässt sich weiterhin Text markieren.
+  - Sammelaktionen: Leiste am unteren Bildschirmrand, ab zwei ausgewählten Terminen. Löschen (gleiche Warnung und Mails),
+    „buchbar ab“, Raum oder Klassentypen setzen, je in einem Dialog.
+- **Termine anlegen**, Dialog auf derselben Seite: Datum, Startzeit, Endzeit, Dauer, Raum, Klassentypen (mehrere möglich),
   „buchbar ab“ (optional). Alles mit der letzten Eingabe vorbelegt. Knopf oder Eingabetaste legt sofort alle Termine im
   Zeitraum an, ein kürzerer Rest entfällt. Keine Pausen: Zeiträume getrennt anlegen oder Termine löschen.
   Überschneidungen im selben Raum werden übersprungen und gemeldet.
-- **Export**: CSV (UTF-8 mit BOM, Semikolon, Schutz vor Formel-Injektion) und druckbare Tagesliste.
+- **Export** der angezeigten Termine (`ids` per POST): CSV (UTF-8 mit BOM, Semikolon, Schutz vor Formel-Injektion) und druckbare Tagesliste.
 - **Texte**: Willkommenstext, Zusatztext der Bestätigungsmail, Datenschutzhinweise, je Sprache. WYSIWYG mit Trix
   (fett, Link, Listen, Absätze). Leere Sprache fällt auf Deutsch zurück und wird als „nicht übersetzt“ markiert.
+  Die Übersicht zeigt nur die deutschen Texte, andere Sprachen wählt man auf der Bearbeitungsseite. Übersetzungen, die älter sind
+  als der deutsche Text, gelten als „ggf. nicht aktuell“. Unverändertes Speichern bestätigt eine Übersetzung als aktuell,
+  beim deutschen Text ändert es das Datum nicht.
 - **Einstellungen**: Buchungszeitraum (Beginn, Ende), Buchung pausieren, Vorlauf in Stunden (Vorgabe 2), Löschfrist in Tagen (Vorgabe 60),
-  Klassentypen mit Namen je Sprache (bei uns Regelzweig und Bilingualzweig).
-- **Benutzer**: anlegen, Passwort ändern, löschen (nicht sich selbst). Alle sind Admins. Passwort mindestens 12 Zeichen.
-  Eine Passwortänderung beendet alle Sitzungen dieses Kontos.
-- **Ersteinrichtung** `/admin/setup`: nur ohne vorhandene Benutzer und nur mit `setup_token` aus `config.php`.
+  Klassentypen mit Namen je Sprache (bei uns Regelzweig und Bilingualzweig), Reihenfolge per Pfeilknopf. Hinweis zum Cronjob nur, wenn keiner läuft.
+- **Benutzer**: nur E-Mail-Adressen, anlegen und löschen (nicht sich selbst). Alle sind Admins.
+- **Ersteinrichtung und Notzugang** `/admin/setup`: nur wenn `setup_token` in `config.php` gesetzt ist (mindestens 20 Zeichen). Meldet mit Token und
+  Adresse an und legt das Konto bei Bedarf an. Die Einstellungen warnen, solange das Token gesetzt ist.
 
 ## 6. Verzeichnisse und Deployment
 
@@ -127,7 +140,7 @@ public/                ← Inhalt dieses Ordners auf den Server kopieren
 ## 7. Datenbank (InnoDB, utf8mb4)
 
 ```
-users          id, username UNIQUE, password_hash, session_version, created_at, last_login_at
+users          id, email UNIQUE, login_count, created_at, last_login_at
 settings       name PK, value
 content_texts  text_key, lang, html, updated_at             PK(text_key, lang)
 categories     id, position, names JSON {"de": "Regelzweig", …}
@@ -176,9 +189,13 @@ Semantisches HTML zuerst, keine `style`-Attribute (CSP). Klassen, die alle Templ
   `aria-invalid`. Gruppe: `<fieldset class="field">` mit `<legend>`. Nebeneinander: `fields`
 - Auswahl für Eltern: `<ul class="choices"><li><a>Titel<small>Zusatz</small></a></li></ul>`, kompakt für Uhrzeiten: `choices times`
 - Übersicht: `<dl class="summary">`, jedes Paar in `<div>`. Fortschritt: `<p class="step">`
+- Knopfreihe der Buchungsschritte: `actions step-buttons`, zurück links, weiter rechts
+- Terminliste: ein `<tbody>` pro Termin, gebuchte haben eine zweite Zeile mit Buchung und zugehörigen Aktionen
 - Tabellen: `<table class="cards">`, jede `<td data-label="…">` wird auf dem Handy zur Karte
 - Werkzeugleiste und Filter: `toolbar`. Text aus dem Editor: `prose`
-- Icons (`icon('name')`): alert, arrow-left, arrow-right, calendar, check, clock, download, edit, language, logout, mail,
+- Selten gebrauchte Formulare und Rückfragen im Admin-Bereich: `<dialog id aria-labelledby>`, geöffnet und geschlossen über
+  `<button type="button" command="show-modal|close" commandfor="…">`. Bei Fehlern gibt der Server `open` aus, `admin.js` macht den Dialog modal.
+- Icons (`icon('name')`): alert, arrow-down, arrow-left, arrow-right, arrow-up, calendar, check, clock, download, edit, language, logout, mail,
   map-pin, plus, printer, settings, text, trash, user, users, x
 
 ### Sprachen
@@ -190,9 +207,9 @@ Eine weitere Sprache ist eine weitere Datei in `lang/`.
 - CSP ohne `unsafe-inline`: `default-src 'none'`, sonst nur `'self'`; Nonce für Trix und die Akzentfarbe.
 - `Referrer-Policy: no-referrer` (Token in URLs), `X-Robots-Tag: noindex` außer auf der Startseite, `Cache-Control: no-store`.
 - Admin: Session-Cookie `HttpOnly; Secure; SameSite=Strict`, Session-ID nach Login erneuern, CSRF-Token in jedem Formular,
-  Login-Limit pro IP und Benutzername, `password_hash(PASSWORD_DEFAULT)`.
+  Login-Links siehe Abschnitt 5.
 - `REMOTE_ADDR` verwenden. `X-Forwarded-For` nur, wenn der Absender in `trusted_proxies` steht.
-- Namen nie in URLs: Der Suchbegriff der Terminliste liegt in der Session (`POST /admin/suche`).
+- Namen nie in URLs: Das Filterformular der Terminliste wird nie abgeschickt (`method="dialog"`).
 - Scheitert eine Mail, erfährt es die Schule (`BookingService::$undelivered`, `bookings.mail_failed`), Eltern sehen einen Hinweis.
 - Fehler ohne Details anzeigen. Personenbezogene Daten nie ins Log schreiben.
 - E-Mails: Klartext und HTML, über SMTP aus der Konfiguration.
@@ -226,6 +243,6 @@ DB-Tests erweitern `tests/DbTestCase.php` (Hilfen: `slot()`, `booking()`, `openB
 
 ## 11. Nicht in Version 1
 
-Kalenderdatei (.ics), CSV-Import von Terminen, Rollen und Rechte, Passwort-Reset per Mail, Warteliste.
+Kalenderdatei (.ics), CSV-Import von Terminen, Rollen und Rechte, Warteliste.
 
 Lizenz: MIT (Logo und Favicon der Schule gehören nicht zum Repo).

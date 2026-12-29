@@ -7,6 +7,9 @@ namespace Anmeldung\Service;
 /** Session of the admin area. Families never get one. With $native = false it lives in memory (tests). */
 final class Session
 {
+    /** The login ends after this time without a request. */
+    public const int IDLE_SECONDS = 7200;
+
     /** @var array<string, mixed> */
     private array $memory = [];
 
@@ -73,6 +76,7 @@ final class Session
                 'cookie_samesite' => 'Strict',
                 'cookie_path' => '/',
                 'use_strict_mode' => true,
+                'gc_maxlifetime' => self::IDLE_SECONDS, // PHP would delete idle sessions after 24 minutes
                 'cache_limiter' => '',
             ]);
         }

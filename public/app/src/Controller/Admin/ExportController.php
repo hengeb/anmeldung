@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Anmeldung\Controller\Admin;
 
 use Anmeldung\Controller\Controller;
+use Anmeldung\Domain\Slot;
 use Anmeldung\Http\Request;
 use Anmeldung\Http\Response;
 use Anmeldung\Service\Translator;
@@ -16,7 +17,7 @@ final readonly class ExportController extends Controller
         'Sprache', 'Notiz', 'Gebucht am',
     ];
 
-    /** Booked slots only, with the filter of the list. */
+    /** Booked slots only. */
     public function csv(Request $request): Response
     {
         $categories = $this->app->categories->all();
@@ -25,7 +26,7 @@ final readonly class ExportController extends Controller
         $write = static fn (array $row) => fputcsv($stream, array_map(self::cell(...), $row), ';', '"', '', "\r\n");
 
         $write(self::COLUMNS);
-        foreach (SlotController::filtered($this->app, $request) as $slot) {
+        foreach ($this->slots($request) as $slot) {
             $booking = $slot->booking;
             if ($booking === null) {
                 continue;
@@ -52,12 +53,13 @@ final readonly class ExportController extends Controller
         return Response::download($csv, 'text/csv; charset=utf-8', 'termine-' . $this->app->now->format('Y-m-d') . '.csv');
     }
 
-    /** One list per day and room, or per day by time (?gruppe=zeit). */
+    /** One list per day and room, or per day by time (gruppe=zeit). */
     public function print(Request $request): Response
     {
         $byTime = $request->str('gruppe') === 'zeit';
         $lists = [];
-        foreach (SlotController::filtered($this->app, $request) as $slot) {
+        $slots = $this->slots($request);
+        foreach ($slots as $slot) {
             $lists[$slot->startsAt->format('Y-m-d')][$byTime ? '' : $slot->room][] = $slot;
         }
         foreach ($lists as &$rooms) {
@@ -67,9 +69,23 @@ final readonly class ExportController extends Controller
         return $this->page('admin/bookings/print', 'Druckansicht', [
             'lists' => $lists,
             'byTime' => $byTime,
-            'filter' => SlotController::filterParams($request),
+            'ids' => implode(',', array_column($slots, 'id')),
             'categories' => $this->app->categories->all(),
         ]);
+    }
+
+    /**
+     * The slots shown in the list: admin.js sends their ids. Without JavaScript all from today on.
+     *
+     * One field for all ids, because PHP drops fields beyond max_input_vars.
+     *
+     * @return list<Slot>
+     */
+    private function slots(Request $request): array
+    {
+        return isset($request->post['ids'])
+            ? $this->app->slots->findMany(array_values(array_filter(array_map(intval(...), explode(',', $request->str('ids'))))))
+            : $this->app->slots->startingFrom($this->app->now->setTime(0, 0));
     }
 
     /** Spreadsheets must not read a cell as a formula. */

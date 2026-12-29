@@ -13,7 +13,7 @@ use Anmeldung\Tests\DbTestCase;
 final class FamilyPagesTest extends DbTestCase
 {
     private const array DATA = ['guardian_name' => 'Kim Muster', 'phone' => '0208 123456', 'child_names' => 'Alex Muster'];
-    private const array SELECTION = ['day' => '2027-02-01', 'time' => '08:00'];
+    private const array SELECTION = ['slot' => '2027-02-01T08:00'];
 
     public function testStartPageShowsPhaseMessage(): void
     {
@@ -77,9 +77,9 @@ final class FamilyPagesTest extends DbTestCase
     public function testBookingFlow(): void
     {
         $this->openBooking();
-        $category = $this->app->categories->insert(1, ['de' => 'Regelzweig']);
-        $other = $this->app->categories->insert(2, ['de' => 'Bilingual']);
-        $this->app->categories->insert(3, ['de' => 'Ohne Termine']);
+        $category = $this->app->categories->insert(['de' => 'Regelzweig']);
+        $other = $this->app->categories->insert(['de' => 'Bilingual']);
+        $this->app->categories->insert(['de' => 'Ohne Termine']);
         $this->slot(categoryIds: [$category, $other]);
         $path = $this->path() . '/buchen';
         $selection = ['category' => (string) $category] + self::SELECTION;
@@ -87,7 +87,7 @@ final class FamilyPagesTest extends DbTestCase
         $first = $this->get($path)->body;
         self::assertStringContainsString('Regelzweig', $first);
         self::assertStringNotContainsString('Ohne Termine', $first);
-        self::assertStringContainsString('08:00', $this->get($path, ['category' => (string) $category, 'day' => '2027-02-01'])->body);
+        self::assertStringContainsString('08:00', $this->get($path, ['category' => (string) $category])->body);
         self::assertStringContainsString('name="guardian_name"', $this->get($path, $selection)->body);
 
         self::assertSame(422, $this->post($path, $selection + ['action' => 'review', 'phone' => 'x'] + self::DATA)->status);
@@ -111,7 +111,21 @@ final class FamilyPagesTest extends DbTestCase
 
         self::assertStringContainsString('gerade vergeben', $response->body);
         self::assertStringContainsString('name="child_names" value="Alex Muster"', $response->body);
-        self::assertStringContainsString('name="time" value="09:00"', $response->body);
+        self::assertStringContainsString('name="slot" value="2027-02-01T09:00"', $response->body);
+    }
+
+    public function testDaysAndTimesAreOnOnePage(): void
+    {
+        $this->openBooking();
+        foreach (['2027-02-01 08:00', '2027-02-02 08:00', '2027-02-02 08:20'] as $start) {
+            $this->slot($start, 'A');
+            $this->slot($start, 'B');
+        }
+
+        $body = $this->get($this->path() . '/buchen')->body;
+        self::assertSame(2, substr_count($body, '<details class="day"'));
+        self::assertSame(3, substr_count($body, 'slot=2027-02-'));
+        self::assertStringContainsString('Freie Termine: 4', $body);
     }
 
     public function testBookingsPerIpAreLimited(): void
@@ -135,6 +149,38 @@ final class FamilyPagesTest extends DbTestCase
         self::assertSame(404, $this->post("$path/stornieren/$foreign")->status);
         self::assertSame("$path?cancelled=1", $this->post("$path/stornieren/$own")->headers['Location'] ?? '');
         self::assertNull($this->app->slots->findByBooking($own));
+    }
+
+    public function testFamilyCorrectsDetailsAndKeepsTheSlot(): void
+    {
+        [$a, $b, $c] = array_map(fn (string $name): int => $this->app->categories->insert(['de' => $name]), ['A', 'B', 'C']);
+        $slot = $this->slot(categoryIds: [$a, $b]);
+        $own = $this->booking($slot, categoryId: $a);
+        $foreign = $this->booking($this->slot('2027-02-01 09:00'), 'fremd@example.org');
+        $past = $this->booking($this->slot('2027-01-10 11:50'));
+        $path = $this->path();
+        $change = ['child_names' => 'Alexa Muster'] + self::DATA;
+
+        self::assertStringContainsString("$path/aendern/$own", $this->get($path)->body);
+        self::assertStringContainsString('value="Alex Muster"', $this->get("$path/aendern/$own")->body);
+        foreach ([$foreign, $past] as $id) {
+            self::assertSame(404, $this->get("$path/aendern/$id")->status);
+            self::assertSame(404, $this->post("$path/aendern/$id", $change)->status);
+        }
+
+        $failed = $this->post("$path/aendern/$own", ['phone' => 'x'] + $change);
+        self::assertSame(422, $failed->status);
+        self::assertStringContainsString('value="Alexa Muster"', $failed->body);
+        self::assertSame('Alex Muster', $this->app->slots->find($slot)?->booking?->data->childNames);
+
+        // Works although booking is not possible at the moment. Type C is not offered at this time.
+        $this->post("$path/aendern/$own", $change + ['category' => (string) $c]);
+        self::assertSame($a, $this->app->slots->find($slot)->booking->categoryId);
+        $done = $this->post("$path/aendern/$own", $change + ['category' => (string) $b]);
+        self::assertSame("$path?changed=1", $done->headers['Location'] ?? '');
+        $booking = $this->app->slots->find($slot)?->booking;
+        self::assertSame([$own, 'Alexa Muster', $b, 'eltern@example.org'], [$booking?->id, $booking?->data->childNames, $booking?->categoryId, $booking?->email]);
+        self::assertSame([], $this->mailer->sent);
     }
 
     public function testExplicitLanguageSurvivesRedirect(): void

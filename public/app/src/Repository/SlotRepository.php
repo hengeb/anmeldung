@@ -8,7 +8,6 @@ use Anmeldung\Domain\Booking;
 use Anmeldung\Domain\BookingData;
 use Anmeldung\Domain\BookingWindow;
 use Anmeldung\Domain\Slot;
-use Anmeldung\Domain\SlotFilter;
 
 final readonly class SlotRepository
 {
@@ -89,31 +88,15 @@ final readonly class SlotRepository
     }
 
     /** @return list<Slot> */
-    public function filter(SlotFilter $filter): array
+    public function all(): array
     {
-        $where = ['1 = 1'];
-        $params = [];
-        if ($filter->from !== null) {
-            $where[] = 's.starts_at >= ?';
-            $params[] = $filter->from;
-        }
-        if ($filter->day !== null) {
-            $where[] = 's.starts_at >= ? AND s.starts_at < ?';
-            array_push($params, $filter->day->setTime(0, 0), $filter->day->setTime(0, 0)->modify('+1 day'));
-        }
-        if ($filter->categoryId !== null) {
-            $where[] = 'EXISTS (SELECT 1 FROM slot_categories f WHERE f.slot_id = s.id AND f.category_id = ?)';
-            $params[] = $filter->categoryId;
-        }
-        if ($filter->status !== null) {
-            $where[] = $filter->status === 'booked' ? 'b.id IS NOT NULL' : 'b.id IS NULL';
-        }
-        if ($filter->search !== '') {
-            $where[] = 'CONCAT_WS(CHAR(10), b.guardian_name, b.child_names, b.email, b.phone, s.room) LIKE ?';
-            $params[] = '%' . addcslashes($filter->search, '\\%_') . '%';
-        }
+        return $this->select(self::ORDER, []);
+    }
 
-        return $this->select(' WHERE ' . implode(' AND ', $where) . self::ORDER, $params);
+    /** @return list<Slot> */
+    public function startingFrom(\DateTimeImmutable $from): array
+    {
+        return $this->select(' WHERE s.starts_at >= ?' . self::ORDER, [$from]);
     }
 
     /** @return list<\DateTimeImmutable> days that have slots */

@@ -3,13 +3,16 @@
  * @var Anmeldung\Service\Csrf $csrf
  * @var int|null $id
  * @var array<string, string> $names
- * @var int $position
  * @var array<mixed> $input
+ * @var string|null $error
  */
 use Anmeldung\Service\Translator;
 
 $prefix = 'category' . ($id ?? 'new');
 ?>
+<dialog id="<?= $prefix ?>-dialog" aria-labelledby="<?= $prefix ?>-title" <?= $error === null ? '' : 'open' ?>>
+<h2 id="<?= $prefix ?>-title"><?= $id === null ? 'Neuer Klassentyp' : 'Klassentyp bearbeiten' ?></h2>
+<?php if ($error !== null): ?><p class="notice" data-kind="error" role="alert"><?= e($error) ?></p><?php endif ?>
 <form method="post" action="/admin/klassentypen">
     <?= $csrf->field() ?>
     <?php if ($id !== null): ?><input type="hidden" name="id" value="<?= $id ?>"><?php endif ?>
@@ -21,10 +24,10 @@ $prefix = 'category' . ($id ?? 'new');
                     value="<?= e($input["name_$lang"] ?? $names[$lang] ?? '') ?>" <?= $lang === 'de' ? 'required' : '' ?>>
             </div>
         <?php endforeach ?>
-        <div class="field">
-            <label for="<?= e($prefix) ?>-position">Reihenfolge</label>
-            <input id="<?= e($prefix) ?>-position" name="position" type="number" min="-1000" max="1000" value="<?= e($input['position'] ?? $position) ?>">
-        </div>
     </div>
-    <p class="actions"><button>Klassentyp speichern</button></p>
+    <div class="actions">
+        <button><?= icon('check') ?>Speichern</button>
+        <button type="button" class="button-secondary" command="close" commandfor="<?= $prefix ?>-dialog">Abbrechen</button>
+    </div>
 </form>
+</dialog>

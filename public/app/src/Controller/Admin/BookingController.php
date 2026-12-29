@@ -8,7 +8,6 @@ use Anmeldung\Controller\Controller;
 use Anmeldung\Domain\BookingData;
 use Anmeldung\Domain\Email;
 use Anmeldung\Domain\Slot;
-use Anmeldung\Domain\SlotFilter;
 use Anmeldung\Http\HttpError;
 use Anmeldung\Http\Request;
 use Anmeldung\Http\Response;
@@ -134,8 +133,8 @@ final readonly class BookingController extends Controller
     private function targets(): array
     {
         return array_values(array_filter(
-            $this->app->slots->filter(new SlotFilter(from: $this->app->now, status: 'free')),
-            fn (Slot $slot): bool => $slot->startsAt > $this->app->now,
+            $this->app->slots->startingFrom($this->app->now),
+            fn (Slot $slot): bool => $slot->booking === null && $slot->startsAt > $this->app->now,
         ));
     }
 

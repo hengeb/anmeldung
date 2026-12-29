@@ -6,7 +6,8 @@ return [
     // Eine Änderung macht alle bereits verschickten Links ungültig.
     'app_key' => '',
 
-    // Schützt die Ersteinrichtung unter /admin/setup. Danach leeren.
+    // Zugang ohne E-Mail unter /admin/setup: für das erste Konto und für den Notfall, wenn keine Mails ankommen.
+    // Mindestens 20 zufällige Zeichen, z. B. aus: openssl rand -hex 32. Danach leeren.
     'setup_token' => '',
 
     // Für Cronjobs per URL: https://…/cron/<cron_token>. Leer = abgeschaltet.

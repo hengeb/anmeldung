@@ -65,16 +65,14 @@ abstract class DbTestCase extends TestCase
         return $this->app->handle(new Request('POST', $path, [], $post + ['csrf' => $this->app->csrf->token()]));
     }
 
-    /** Creates a user and logs in. Uses a cheap hash to keep tests fast. */
-    protected function login(string $username = 'leitung', string $password = 'ein-langes-passwort'): int
+    /** Creates a user and logs in. */
+    protected function login(string $email = 'leitung@example.org'): int
     {
-        $id = $this->app->db->insert(
-            'INSERT INTO users (username, password_hash, created_at) VALUES (?, ?, ?)',
-            [$username, password_hash($password, PASSWORD_BCRYPT, ['cost' => 4]), $this->app->now],
-        );
+        $id = $this->app->users->insert($email, $this->app->now);
+        self::assertNotNull($id);
         $user = $this->app->users->find($id);
         self::assertNotNull($user);
-        $this->app->auth->startSession($user);
+        self::assertTrue($this->app->auth->login($user));
 
         return $id;
     }

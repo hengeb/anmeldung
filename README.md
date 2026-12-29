@@ -10,7 +10,7 @@ Repository: github.com/hengeb/anmeldung
 
 - Buchung per E-Mail-Link, ohne Konto und ohne JavaScript für Eltern.
 - Bestätigungsmail mit Tag, Uhrzeit, Raum und Verwaltungslink, Erinnerungsmail 24 Stunden vor dem Termin.
-- Eltern können ihre Buchungen einsehen und stornieren.
+- Eltern können ihre Buchungen einsehen, ihre Angaben korrigieren und stornieren.
 - Klassentypen, die frei konfigurierbar sind und mehreren Terminen zugeordnet werden können.
 - Buchungszeitraum mit eigenen Meldungen vor, während und nach dem Zeitraum. Buchungen können pausiert werden.
 - Termine anlegen, verschieben, absagen und löschen. Absagen und Verschieben lösen eine Mail an die Eltern aus.
@@ -42,7 +42,7 @@ Repository: github.com/hengeb/anmeldung
 
 3. `config.example.php` nach `config.php` kopieren und ausfüllen:
    - `app_key`: mindestens 32 zufällige Zeichen, z. B. mit `openssl rand -hex 32`. Eine Änderung macht alle verschickten Links ungültig.
-   - `setup_token`: schützt die Ersteinrichtung, siehe Schritt 5.
+   - `setup_token`: Zugang ohne E-Mail, siehe Schritt 5. Mindestens 20 zufällige Zeichen, z. B. mit `openssl rand -hex 32`.
    - `cron_token`: nur für den Cronjob per URL, z. B. ebenfalls mit `openssl rand -hex 32`. Leer bedeutet abgeschaltet.
    - `base_url`, `timezone`, `school` (Name, Akzentfarbe, Website, Impressum), `database`, `mail`, `limits`, `trusted_proxies`.
 
@@ -50,7 +50,11 @@ Repository: github.com/hengeb/anmeldung
 
 4. Logo und Favicon in `public/branding/` ablegen. Die Dateinamen müssen zu `school.logo` und `school.favicon` in `config.php` passen (Vorgabe: `branding/logo.png` und `branding/favicon.ico`). Ohne Logo erscheint der Schulname.
 
-5. Im Browser `https://<Domain>/admin/setup` aufrufen und den ersten Benutzer anlegen. Die Seite funktioniert nur, solange noch kein Benutzer existiert, und nur mit `setup_token` aus `config.php`. Danach den Wert `setup_token` in `config.php` leeren.
+5. Im Browser `https://<Domain>/admin/setup` aufrufen und mit `setup_token` und der eigenen E-Mail-Adresse anmelden. Dabei wird das erste Konto angelegt. Danach den Wert `setup_token` in `config.php` leeren, sonst bleibt dieser Zugang offen.
+
+   Künftig meldet man sich unter `/admin` ohne Passwort an: Die Anwendung schickt einen Link an die Adresse des Kontos. Er gilt 15 Minuten und nur einmal. Kommen keine Mails an, dient `/admin/setup` als Notzugang: `setup_token` wieder setzen, anmelden, danach leeren.
+
+   Nach 2 Stunden ohne Aktivität endet die Anmeldung. Manche Hoster löschen Sitzungen früher. Endet sie schon nach etwa 24 Minuten, in den PHP-Einstellungen `session.gc_maxlifetime` auf mindestens 7200 setzen.
 
 6. Cronjob alle 15 Minuten einrichten. Entweder die Befehlszeile:
 
@@ -70,10 +74,10 @@ Repository: github.com/hengeb/anmeldung
 
 8. Danach im Admin-Bereich (`/admin`) einrichten:
    - **Einstellungen**: Klassentypen mit Namen je Sprache (z. B. Regelzweig, Bilingualzweig). Ohne Klassentypen entfällt der Schritt bei den Eltern. Bei nur einem Typ wird er übersprungen. Außerdem Buchungszeitraum, Vorlauf in Stunden (Vorgabe 2) und Löschfrist in Tagen (Vorgabe 60).
-   - **Texte**: Willkommenstext, Zusatztext der Bestätigungsmail und Datenschutzhinweise, je Sprache. Eine leere Sprache fällt auf Deutsch zurück und wird als „nicht übersetzt“ markiert.
+   - **Texte**: Willkommenstext, Zusatztext der Bestätigungsmail und Datenschutzhinweise, je Sprache. Andere Sprachen wählt man beim Bearbeiten eines Textes. Eine leere Sprache fällt auf Deutsch zurück und wird als „nicht übersetzt“ markiert, eine Übersetzung, die älter ist als der deutsche Text, als „ggf. nicht aktuell“.
    - **Termine**: Datum, Startzeit, Endzeit, Dauer, Raum und Klassentypen eingeben. Der Knopf oder die Eingabetaste legt alle Termine im Zeitraum an. Pausen gibt es nicht. Zeiträume werden getrennt angelegt oder Termine danach gelöscht. Vor dem Löschen eines gebuchten Termins erscheint eine Warnung mit dem Namen.
    - **Einstellungen, Verbindung**: Prüfen, ob dort die eigene öffentliche IP-Adresse steht. Falls nicht, steht ein Proxy davor. Seine Adresse gehört in `trusted_proxies`, sonst teilen sich alle Eltern dieselbe IP-Grenze.
-   - **Benutzer**: weitere Benutzer anlegen. Alle Benutzer sind Administratoren. Das Passwort braucht mindestens 12 Zeichen.
+   - **Benutzer**: weitere Benutzer mit ihrer E-Mail-Adresse anlegen. Alle Benutzer sind Administratoren. Wer Zugriff auf eines dieser Postfächer hat, kann sich anmelden.
 
 ## 4. Aktualisieren
 
@@ -117,7 +121,7 @@ Die Anwendung speichert:
 
 - **Buchungen**: Name der Erziehungsberechtigten, Telefonnummer, Name des Kindes bzw. der Kinder, optional E-Mail-Adresse (z. B. bei telefonischer Anmeldung), optional eine Notiz, Sprache, Klassentyp, Termin.
 - **Zugangslinks**: Die E-Mail-Adresse steckt verschlüsselt und signiert im Link. Vor der Buchung speichert der Server nichts über die Eltern.
-- **Admin-Benutzer**: Benutzername, Passwort-Hash, Zeitpunkt der letzten Anmeldung.
+- **Admin-Benutzer**: E-Mail-Adresse, Zeitpunkt der letzten Anmeldung. Passwörter gibt es nicht.
 - **Zähler für die Grenzen**: IP-Adressen und E-Mail-Adressen nur als HMAC mit Tagesdatum. Löschung nach 24 Stunden.
 
 Weitere Regeln:

@@ -61,23 +61,29 @@ final readonly class SettingController extends Controller
             $names[$lang] = mb_substr($request->str("name_$lang"), 0, 100);
         }
         $names = array_filter($names, static fn (string $name): bool => $name !== '');
-        $position = max(-1000, min(1000, $request->int('position') ?? 0));
 
         if (!isset($names['de'])) {
             return $this->view(['category' => 'Bitte geben Sie den deutschen Namen an.'], $request->post, $id ?? 0);
         }
         if ($id === null) {
             $isFirst = $this->app->categories->all() === [];
-            $this->app->categories->insert($position, $names);
+            $this->app->categories->insert($names);
             if ($isFirst && $this->app->slots->days($this->app->now) !== []) {
                 $this->flash('Bestehende Termine haben noch keinen Klassentyp und sind deshalb nicht buchbar. Bitte weisen Sie ihnen in der Terminliste einen zu.', 'warning');
             }
         } else {
-            $this->app->categories->update($id, $position, $names);
+            $this->app->categories->update($id, $names);
         }
         $this->flash("Klassentyp „{$names['de']}“ wurde gespeichert.");
 
         return Response::redirect('/admin/einstellungen');
+    }
+
+    public function moveCategory(Request $request, int $id): Response
+    {
+        $this->app->categories->move($id, $request->str('direction') === 'up');
+
+        return Response::redirect('/admin/einstellungen#klassentypen');
     }
 
     public function deleteCategory(Request $request, int $id): Response
@@ -110,6 +116,8 @@ final readonly class SettingController extends Controller
         [$lastRun, $cronActive] = $this->app->maintenance->status();
 
         return $this->page('admin/settings/index', 'Einstellungen', [
+            'window' => $window,
+            'retentionDays' => $this->app->settings->get('retention_days'),
             'values' => $values,
             'errors' => $errors,
             'input' => $input,

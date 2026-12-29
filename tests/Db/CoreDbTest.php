@@ -6,7 +6,6 @@ namespace Anmeldung\Tests\Db;
 
 use Anmeldung\Domain\BookingData;
 use Anmeldung\Domain\BookingWindow;
-use Anmeldung\Domain\SlotFilter;
 use Anmeldung\Http\Request;
 use Anmeldung\Tests\DbTestCase;
 
@@ -41,8 +40,8 @@ final class CoreDbTest extends DbTestCase
     public function testBookableRespectsCategories(): void
     {
         $this->openBooking();
-        $regular = $this->app->categories->insert(1, ['de' => 'Regelzweig']);
-        $bilingual = $this->app->categories->insert(2, ['de' => 'Bilingualzweig', 'en' => 'Bilingual']);
+        $regular = $this->app->categories->insert(['de' => 'Regelzweig']);
+        $bilingual = $this->app->categories->insert(['de' => 'Bilingualzweig', 'en' => 'Bilingual']);
         $both = $this->slot('2027-02-01 08:00', categoryIds: [$regular, $bilingual]);
         $only = $this->slot('2027-02-01 09:00', categoryIds: [$bilingual]);
         $this->slot('2027-02-01 10:00');
@@ -84,7 +83,7 @@ final class CoreDbTest extends DbTestCase
         self::assertSame([], $this->app->slots->dueForReminder($now));
 
         $this->app->slots->deleteEndedBefore(new \DateTimeImmutable('2027-02-02'));
-        self::assertCount(1, $this->app->slots->filter(new SlotFilter()));
+        self::assertCount(1, $this->app->slots->all());
     }
 
     public function testFilterAndOverlap(): void
@@ -93,10 +92,7 @@ final class CoreDbTest extends DbTestCase
         $this->booking($slot);
         $this->slot('2027-02-02 08:00');
 
-        self::assertSame([$slot], array_column($this->app->slots->filter(new SlotFilter(search: 'alex')), 'id'));
-        self::assertSame([], $this->app->slots->filter(new SlotFilter(search: '%')));
-        self::assertCount(1, $this->app->slots->filter(new SlotFilter(status: 'free')));
-        self::assertCount(1, $this->app->slots->filter(new SlotFilter(day: new \DateTimeImmutable('2027-02-02'))));
+        self::assertCount(1, $this->app->slots->startingFrom(new \DateTimeImmutable('2027-02-02')));
         self::assertCount(2, $this->app->slots->days());
 
         $at = static fn (string $time): \DateTimeImmutable => new \DateTimeImmutable("2027-02-01 $time");
@@ -106,34 +102,16 @@ final class CoreDbTest extends DbTestCase
         self::assertFalse($this->app->slots->overlaps('106', $at('08:10'), $at('08:30'), $slot));
     }
 
-    public function testLoginLimitAndSessionInvalidation(): void
-    {
-        $id = $this->login();
-        self::assertSame($id, $this->app->auth->user()?->id);
-        $this->at('2027-01-10 12:01');
-        self::assertSame($id, $this->app->auth->user()?->id);
-        $this->app->users->setPassword($id, 'ein-neues-passwort');
-        $this->at('2027-01-10 12:02');
-        self::assertNull($this->app->auth->user());
-
-        for ($i = 0; $i < 10; $i++) {
-            self::assertFalse($this->app->auth->login('leitung', 'falsch', '10.0.0.99'));
-        }
-        self::assertFalse($this->app->auth->login('leitung', 'ein-neues-passwort', '10.0.0.99'));
-        self::assertTrue($this->app->auth->login('leitung', 'ein-neues-passwort', '10.0.0.1'), 'other networks are not locked out');
-        $this->at('2027-01-10 12:16');
-        self::assertTrue($this->app->auth->login('leitung', 'ein-neues-passwort', '10.0.0.99'));
-    }
-
     public function testAdminRequiresLoginAndCsrf(): void
     {
         self::assertSame('/admin/setup', $this->get('/admin')->headers['Location']);
-        $this->login();
+        $user = $this->app->users->find($this->login());
         $this->app->auth->logout();
-        self::assertSame('/admin/login', $this->get('/admin/export.csv')->headers['Location']);
+        self::assertSame('/admin/login', $this->post('/admin/export.csv')->headers['Location']);
         self::assertSame('/admin/login', $this->post('/admin/termine')->headers['Location']);
 
-        self::assertTrue($this->app->auth->login('leitung', 'ein-langes-passwort', '127.0.0.1'));
+        self::assertNotNull($user);
+        self::assertTrue($this->app->auth->login($this->app->users->find($user->id) ?? $user));
         self::assertSame(403, $this->app->handle(new Request('POST', '/admin/benutzer', [], ['csrf' => 'x']))->status);
     }
 
