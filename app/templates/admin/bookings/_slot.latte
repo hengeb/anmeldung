@@ -1,0 +1,4 @@
+{varType Anmeldung\Domain\Slot $slot}
+{varType Anmeldung\Service\Translator $t}
+
+<p>{$t->date($slot->startsAt)}, {$slot->startsAt|date:'H:i'}–{$slot->endsAt|date:'H:i'} Uhr, Raum {$slot->room}</p>

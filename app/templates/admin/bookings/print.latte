@@ -1,0 +1,51 @@
+{layout '../layout.latte'}
+{varType array<string, array> $lists} {* day => room ('' = all) => slots *}
+{varType bool $byTime}
+{varType string $ids} {* comma separated *}
+{varType array<int, Anmeldung\Domain\Category> $categories}
+
+{block content}
+<div class="print-list">
+    <form method="post" action="/admin/druck" class="actions no-print">
+        {$csrf->field()}
+        <input type="hidden" name="ids" value={$ids}>
+        <a href="/admin">{icon('arrow-left')}Zurück</a>
+        <button class="button-secondary" name="gruppe" value={$byTime ? 'raum' : 'zeit'}>{$byTime ? 'Nach Räumen ordnen' : 'Nach Uhrzeit ordnen'}</button>
+        <span>Zum Drucken die Druckfunktion des Browsers verwenden.</span>
+    </form>
+    <h1>Tagesliste</h1>
+    <p n:if="$lists === []">Keine Termine gefunden.</p>
+    {foreach $lists as $rooms}
+        <section n:foreach="$rooms as $room => $slots">
+            <h2>{$t->date($slots[0]->startsAt)}{if !$byTime}, Raum {$room}{/if}</h2>
+            <table class="cards">
+                <thead>
+                <tr>
+                    <th scope="col">Uhrzeit</th>
+                    <th n:if="$byTime" scope="col">Raum</th>
+                    <th scope="col">Kind</th>
+                    <th scope="col">Erziehungsberechtigte Person</th>
+                    <th scope="col">Telefon</th>
+                    <th scope="col">Klassentyp</th>
+                    <th scope="col">Notiz</th>
+                </tr>
+                </thead>
+                <tbody>
+                {foreach $slots as $slot}
+                    {var $booking = $slot->booking}
+                    <tr>
+                        <td data-label="Uhrzeit">{$slot->startsAt|date:'H:i'}–{$slot->endsAt|date:'H:i'}</td>
+                        <td n:if="$byTime" data-label="Raum">{$slot->room}</td>
+                        <td data-label="Kind">{$booking === null ? 'frei' : $booking->data->childNames}</td>
+                        <td data-label="Erziehungsberechtigte Person">{$booking?->data->guardianName}</td>
+                        <td data-label="Telefon">{$booking?->data->phone}</td>
+                        <td data-label="Klassentyp">{($categories[$booking->categoryId ?? 0] ?? null)?->name()}</td>
+                        <td data-label="Notiz">{$booking?->note}</td>
+                    </tr>
+                {/foreach}
+                </tbody>
+            </table>
+        </section>
+    {/foreach}
+</div>
+{/block}

@@ -1,0 +1,46 @@
+{layout '../layout.latte'}
+{varType list<Anmeldung\Domain\Slot> $slots}
+{varType list<Anmeldung\Domain\Slot> $booked}
+{varType DateTimeImmutable $now}
+
+{block content}
+{var $upcoming = array_filter($booked, fn(Anmeldung\Domain\Slot $slot): bool => $slot->startsAt > $now)}
+{var $unreachable = array_filter($upcoming, fn(Anmeldung\Domain\Slot $slot): bool => $slot->booking?->email === null)}
+{var $isMailed = count($upcoming) > count($unreachable)}
+{var $isOne = count($booked) === 1}
+<h1>{count($slots) === 1 ? 'Gebuchten Termin löschen' : 'Termine löschen'}</h1>
+<p class="notice" data-kind="warning">
+    {if count($slots) === 1}Dieser Termin ist gebucht.{else}{count($booked)} von {count($slots)} Terminen {$isOne ? 'ist' : 'sind'} gebucht.{/if}
+    {if $upcoming === []}
+        Beim Löschen {$isOne ? 'wird auch die Buchung' : 'werden auch die Buchungen'} gelöscht.
+    {else}
+        Beim Löschen {$isOne ? 'wird die Buchung' : 'werden diese Buchungen'} abgesagt{if $isMailed} und die {$isOne ? 'Familie' : 'Familien'} per E-Mail benachrichtigt{/if}.
+    {/if}
+</p>
+<ul>
+    <li n:foreach="$booked as $slot">
+        {$slot->startsAt|date:'d.m.Y, H:i'} Uhr, Raum {$slot->room}:
+        {$slot->booking?->data->childNames} ({$slot->booking?->data->guardianName})
+    </li>
+</ul>
+<div n:if="$unreachable !== []" class="notice" data-kind="error">
+    <p>Hier ist keine E-Mail-Adresse hinterlegt. Bitte sagen Sie selbst ab:</p>
+    <ul>
+        <li n:foreach="$unreachable as $slot">{$slot->booking?->data->guardianName}, Tel. {$slot->booking?->data->phone} ({$slot->startsAt|date:'d.m.Y, H:i'} Uhr)</li>
+    </ul>
+</div>
+<form method="post" action="/admin/termine/aktion">
+    {$csrf->field()}
+    <input type="hidden" name="action" value="delete">
+    <input type="hidden" name="confirm" value="1">
+    <input n:foreach="$slots as $slot" type="hidden" name="ids[]" value={$slot->id}>
+    <div n:if="$isMailed" class="field">
+        <label for="message">Nachricht an die {$isOne ? 'Familie' : 'Familien'} (optional)</label>
+        <textarea id="message" name="message" rows="4" maxlength="2000"></textarea>
+    </div>
+    <div class="actions">
+        <button class="button-danger">{icon('trash')}{$upcoming === [] ? 'Löschen' : 'Absagen und löschen'}</button>
+        <a href="/admin">Abbrechen</a>
+    </div>
+</form>
+{/block}

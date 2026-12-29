@@ -1,0 +1,42 @@
+{layout '../layout.latte'}
+{varType string $token}
+{varType bool $isTest} {* bookable only because the address belongs to an admin *}
+{varType string $email}
+{varType list<Anmeldung\Domain\Slot> $slots}
+{varType array<int, Anmeldung\Domain\Category> $categories}
+{varType Anmeldung\Domain\BookingPhase $phase}
+{varType bool $limitReached}
+{varType bool $booked}
+{varType bool $cancelled}
+{varType bool $changed}
+{varType bool $roomChanged}
+{varType DateTimeImmutable $now}
+
+{block content}
+{var $mailFailed = array_any($slots, fn(Anmeldung\Domain\Slot $slot): bool => $slot->booking?->mailFailed === true)}
+<div n:if="$booked" class="notice" data-kind={$mailFailed ? 'warning' : 'success'} role="status">
+    <p><strong>{$t('book.done_title')}</strong></p>
+    <p>{$t($mailFailed ? 'book.done_mail_failed' : 'book.done_text')}</p>
+</div>
+<div n:if="$cancelled" class="notice" data-kind="success" role="status"><p>{$t('cancel.done')}</p></div>
+<div n:if="$changed" class="notice" data-kind="success" role="status"><p>{$t('edit.done')}</p></div>
+<div n:if="$roomChanged" class="notice" data-kind="warning" role="status"><p>{$t('edit.done_room')}</p></div>
+<h1>{$t('overview.title')}</h1>
+<p n:if="$slots === []">{$t('overview.none', [email: $email])}</p>
+<section n:foreach="$slots as $slot" class="card">
+    {include '_appointment.latte', slot: $slot, room: true, category: $categories[$slot->booking->categoryId ?? 0] ?? null}
+    <p n:if="$slot->startsAt > $now" class="actions">
+        <a class="button button-secondary" href={$url("/t/$token/aendern/{$slot->booking?->id}")}>{icon('edit')} {$t('book.change')}</a>
+        <a class="button button-danger" href={$url("/t/$token/stornieren/{$slot->booking?->id}")}>{$t('overview.cancel')}</a>
+    </p>
+</section>
+<div n:if="$isTest" class="notice" data-kind="warning"><p>{$t('phase.test')}</p></div>
+{if $limitReached}
+    <div class="notice" data-kind="info"><p>{$t('overview.limit')}</p></div>
+{elseif $phase === Anmeldung\Domain\BookingPhase::Open}
+    <p>{$t('overview.siblings')}</p>
+    <p class="actions"><a class="button" href={$url("/t/$token/buchen")}>{$t($slots === [] ? 'overview.book' : 'overview.book_another')}</a></p>
+{else}
+    {include '_phase.latte'}
+{/if}
+{/block}

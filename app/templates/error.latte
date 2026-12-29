@@ -1,0 +1,10 @@
+{layout 'layout.latte'}
+{varType string $message}
+
+{block content}
+<div class="card">
+    <h1>{$t('error.title')}</h1>
+    <p>{$message}</p>
+    <p class="actions"><a class="button" href={$url('/')}>{$t('nav.home')}</a></p>
+</div>
+{/block}

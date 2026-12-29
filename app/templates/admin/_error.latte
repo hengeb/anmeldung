@@ -1,0 +1,5 @@
+{* Message below a field, if there is one. Belongs to <input n:attr="...invalid($errors, 'name')">. *}
+{varType array<string, string> $errors}
+{varType string $name}
+
+<p n:ifset="$errors[$name]" class="error" id="{$name}-error">{$errors[$name]}</p>

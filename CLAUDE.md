@@ -127,10 +127,11 @@ public/                ← Dokumentenstamm der Domain, als einziger Ordner aus d
 app/
   .htaccess            Require all denied (falls der Dokumentenstamm falsch eingestellt ist)
   src/                 PSR-4 Anmeldung\
-  templates/           *.php
+  templates/           *.latte, Teiltemplates beginnen mit _
   lang/                de.php en.php tr.php ar.php uk.php pl.php
   migrations/          001_init.php … (geben SQL-Anweisungen als Array zurück)
 vendor/                Composer, in .gitignore
+cache/                 übersetzte Templates, legt die Anwendung selbst an, in .gitignore
 composer.json  composer.lock
 config.example.php     nur Vorlage, Vorgabewerte stehen in Config::DEFAULTS. config.php ist in .gitignore und wird nie überschrieben
 cron.php               nur Kommandozeile: Erinnerungen und Aufräumen
@@ -179,15 +180,20 @@ rate_limits    bucket, window_start, hits                    PK(bucket, window_s
   `Domain` (readonly Klassen, Enums), `Service` (BookingService, SlotGenerator, Mailer, RateLimiter, Translator,
   HtmlSanitizer, LinkToken, Csrf, Auth, Maintenance), `App` (Verdrahtung per Hand, kein DI-Container).
 - `declare(strict_types=1)` überall. SQL nur in Repositories und nur mit Prepared Statements.
-- Templates sind PHP mit `e()` zum Escapen und `$t('key', […])` zum Übersetzen. Unescaped nur bereinigtes HTML.
+- Templates sind Latte 3 (`Service\View`) mit `{$t('key', […])}` zum Übersetzen. Latte escapt automatisch. `|noescape` nur für bereinigtes HTML und die
+  geprüfte Akzentfarbe, `tests/Unit/TemplateTest.php` listet jede erlaubte Stelle auf und übersetzt alle Templates.
+  Seiten beginnen mit `{layout '../layout.latte'}`, `{varType …}` für ihre Variablen und `{block content}`.
+  Dynamische Attribute ohne Anführungszeichen: `value={$x}`, `null` und `false` lassen das Attribut weg (`checked={$bool}`).
+- Latte übersetzt geänderte Templates von selbst neu (Vergleich des Inhalts). Ist `cache/` nicht beschreibbar, läuft alles, nur langsamer.
 - `App` ist der Einstieg: `$app->slots`, `->bookings`, `->settings`, `->booking` (BookingService), `->now` … Nie `new DateTime()`
   für „jetzt“, immer `$app->now`. Admin-Texte stehen direkt in den Templates, Elterntexte nur in `lang/`.
 - Controller erweitern `Controller\Controller`. Aktionen: `aktion(Request $request, …Pfadparameter): Response`. Routen stehen in
-  `Http\Router`. Login und CSRF prüft `App` zentral, Admin-Formulare enthalten nur `<?= $csrf->field() ?>`.
+  `Http\Router`. Login und CSRF prüft `App` zentral, Admin-Formulare enthalten nur `{$csrf->field()}`.
   Nach jedem erfolgreichen POST weiterleiten (`Response::redirect`), Fehler im Formular mit Status 422 anzeigen.
-- Gemeinsame Template-Variablen: `$t`, `$url`, `$render` (Teiltemplates), `$config`, `$request`, `$csrf`, `$auth`, `$now`, `$nonce`.
+- Gemeinsame Template-Variablen: `$t`, `$url`, `$config`, `$request`, `$csrf`, `$auth`, `$now`, `$nonce`. Teiltemplates (`{include '_x.latte', …}`) sehen auch die Variablen der Seite,
+  aber nicht die mit `{var}` angelegten.
 - Neue Sprachfeatures (Pipe, Partial Application, Property Hooks, `clone with`) dort, wo sie den Code klarer machen.
-- Abhängigkeiten: `phpmailer/phpmailer`, `symfony/html-sanitizer`; Entwicklung: PHPUnit, PHPStan (Level 8).
+- Abhängigkeiten: `phpmailer/phpmailer`, `symfony/html-sanitizer`, `latte/latte`; Entwicklung: PHPUnit, PHPStan (Level 8).
   Trix kennt keine Absätze: `admin.js` und `HtmlSanitizer` wandeln Leerzeilen in `<p>` um und zurück. Trix 2 und einzelne Tabler-Icons (beide MIT) liegen im Repo. Weitere Abhängigkeiten nur nach Rücksprache.
 - CSS: eine Datei mit Nesting, `@layer`, Custom Properties, logischen Eigenschaften (wegen Arabisch) und Dark Mode.
   Schrift: `system-ui`, deckt alle Schriftsysteme ohne Download ab. Akzentfarbe aus der Konfiguration (Broich: `#2B5CBC`).
@@ -196,8 +202,8 @@ rate_limits    bucket, window_start, hits                    PK(bucket, window_s
 Semantisches HTML zuerst, keine `style`-Attribute (CSP). Klassen, die alle Templates verwenden:
 - `card`, `actions` (Knopfreihe), `button` auf Links, `button-secondary`, `button-danger`, `badge` mit `data-kind`
 - `notice` mit `data-kind="info|success|warning|error"`, `visually-hidden`, `honeypot`, `icon`
-- Formularfeld: `<div class="field"><label><input><p class="hint"><p class="error">`, Fehler per `aria-describedby` und
-  `aria-invalid`. Gruppe: `<fieldset class="field">` mit `<legend>`. Nebeneinander: `fields`
+- Formularfeld: `<div class="field"><label><input><p class="hint"><p class="error">`, Fehler per
+  `<input n:attr="...invalid($errors, 'name')">`, das auf die Meldung mit `id="name-error"` zeigt (im Admin-Bereich `{include '../_error.latte', name: 'name'}`). Gruppe: `<fieldset class="field">` mit `<legend>`. Nebeneinander: `fields`
 - Auswahl für Eltern: `<ul class="choices"><li><a>Titel<small>Zusatz</small></a></li></ul>`, kompakt für Uhrzeiten: `choices times`
 - Übersicht: `<dl class="summary">`, jedes Paar in `<div>`. Fortschritt: `<p class="step">`
 - Knopfreihe der Buchungsschritte: `actions step-buttons`, zurück links, weiter rechts
@@ -206,7 +212,7 @@ Semantisches HTML zuerst, keine `style`-Attribute (CSP). Klassen, die alle Templ
 - Werkzeugleiste und Filter: `toolbar`. Text aus dem Editor: `prose`
 - Selten gebrauchte Formulare und Rückfragen im Admin-Bereich: `<dialog id aria-labelledby>`, geöffnet und geschlossen über
   `<button type="button" command="show-modal|close" commandfor="…">`. Bei Fehlern gibt der Server `open` aus, `admin.js` macht den Dialog modal.
-- Icons (`icon('name')`): alert, arrow-down, arrow-left, arrow-right, arrow-up, calendar, check, clock, download, edit, language, logout, mail,
+- Icons (`{icon('name')}`): alert, arrow-down, arrow-left, arrow-right, arrow-up, calendar, check, clock, download, edit, language, logout, mail,
   map-pin, plus, printer, settings, text, trash, user, users, x
 
 ### Sprachen

@@ -1,0 +1,52 @@
+{* Actions for the selected slots. admin.js shows the bar and adds the selected ids to every form with data-selection. *}
+{varType array<int, Anmeldung\Domain\Category> $categories}
+{varType Anmeldung\Service\Csrf $csrf}
+
+{var $dialogs = [
+    bookable_from: ['„Buchbar ab“ ändern', 'calendar', 'Buchbar ab'],
+    room: ['Raum ändern', 'map-pin', 'Raum'],
+    ...($categories === [] ? [] : [categories: ['Klassentypen ändern', 'users', 'Klassentypen']]),
+]}
+<div class="selection-bar no-print" role="group" aria-label="Ausgewählte Termine" hidden>
+    <p role="status"><strong><span data-selection-count>0</span> Termine ausgewählt</strong></p>
+    <button type="button" class="button-secondary" data-select="all">Alle<span class="visually-hidden"> Termine auswählen</span></button>
+    <button type="button" class="button-secondary" data-select="none">Keine<span class="visually-hidden"> Termine auswählen</span></button>
+    <span class="spacer"></span>
+    <button n:foreach="$dialogs as $action => [$heading, $iconName, $label]" type="button" command="show-modal" commandfor="selection-{$action}">{icon($iconName)}{$label} …</button>
+    <form method="post" action="/admin/termine/aktion" data-selection>
+        {$csrf->field()}
+        <button class="button-danger" name="action" value="delete">{icon('trash')}Löschen</button>
+    </form>
+</div>
+
+<dialog n:foreach="$dialogs as $action => [$heading]" id="selection-{$action}" aria-labelledby="selection-{$action}-title">
+    <h2 id="selection-{$action}-title">{$heading}</h2>
+    <p>Gilt für <span data-selection-count>0</span> ausgewählte Termine.</p>
+    <form method="post" action="/admin/termine/aktion" data-selection>
+        {$csrf->field()}
+        <input type="hidden" name="action" value={$action}>
+        {if $action === 'bookable_from'}
+            <div class="field">
+                <label for="bulk_bookable_from">Buchbar ab</label>
+                <input type="datetime-local" id="bulk_bookable_from" name="bulk_bookable_from">
+                <p class="hint">Leer: ab Beginn des Buchungszeitraums.</p>
+            </div>
+        {elseif $action === 'room'}
+            <div class="field">
+                <label for="bulk_room">Raum</label>
+                <input type="text" id="bulk_room" name="bulk_room" maxlength="100" required>
+                <p class="hint">Gebuchte Termine werden übersprungen, sie lassen sich nur verschieben.</p>
+            </div>
+        {else}
+            <fieldset class="field">
+                <legend>Klassentypen</legend>
+                <label n:foreach="$categories as $category"><input type="checkbox" name="bulk_categories[]" value={$category->id}> {$category->name()}</label>
+                <p class="hint">Ersetzt die bisherige Zuordnung.</p>
+            </fieldset>
+        {/if}
+        <div class="actions">
+            <button>Speichern</button>
+            <button type="button" class="button-secondary" command="close" commandfor="selection-{$action}">Abbrechen</button>
+        </div>
+    </form>
+</dialog>

@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace Anmeldung\Service;
 
-/** App checks the token on every admin POST, controllers do not need to. Forms include $csrf->field(). */
+use Latte\Runtime\Html;
+
+/** App checks the token on every admin POST, controllers do not need to. Forms include {$csrf->field()}. */
 final readonly class Csrf
 {
     public function __construct(private Session $session)
@@ -22,9 +24,9 @@ final readonly class Csrf
         return $token;
     }
 
-    public function field(): string
+    public function field(): Html
     {
-        return '<input type="hidden" name="csrf" value="' . e($this->token()) . '">';
+        return new Html('<input type="hidden" name="csrf" value="' . $this->token() . '">'); // The token is hexadecimal.
     }
 
     public function isValid(string $token): bool

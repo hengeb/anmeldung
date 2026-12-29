@@ -1,0 +1,52 @@
+{varType Anmeldung\Config $config}
+{varType Anmeldung\Http\Request $request}
+{varType Anmeldung\Service\Auth $auth}
+{varType Anmeldung\Service\Csrf $csrf}
+{varType string $nonce}
+{varType string $title}
+{varType list<array> $flashes} {* kind and message *}
+
+{var $favicon = $config->brandingUrl('favicon')}
+{var $account = $auth->user()}
+{var $menu = [
+    '/admin' => ['calendar', 'Termine'],
+    '/admin/texte' => ['text', 'Texte'],
+    '/admin/einstellungen' => ['settings', 'Einstellungen'],
+    '/admin/konten' => ['users', 'Konten'],
+]}
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="csp-nonce" content={$nonce}>
+    <title>{$title} · Verwaltung · {$config->school['name']}</title>
+    <link n:if="$favicon !== null" rel="icon" href={$favicon}>
+    <link rel="stylesheet" href="/assets/css/app.css">
+    {* Config allows nothing but #RRGGBB. *}
+    <style nonce={$nonce}>:root { --accent: {$config->school['accent_color']|noescape}; }</style>
+    <script src="/assets/js/admin.js" defer></script>
+</head>
+<body class="admin">
+<a class="skip-link" href="#main">Zum Inhalt springen</a>
+<header n:if="$account !== null" class="site-header">
+    <a class="brand" href="/admin">{$config->school['name']}</a>
+    <nav aria-label="Hauptmenü">
+        <ul>
+            {foreach $menu as $path => [$iconName, $label]}
+                {var $active = $request->path === $path || ($path !== '/admin' && str_starts_with($request->path, "$path/"))}
+                <li><a href={$path} aria-current={$active ? 'page' : null}>{icon($iconName)}{$label}</a></li>
+            {/foreach}
+        </ul>
+    </nav>
+    <form method="post" action="/admin/logout" title="Angemeldet als {$account->email}">
+        {$csrf->field()}
+        <button class="button-secondary">{icon('logout')}Abmelden</button>
+    </form>
+</header>
+<main id="main">
+    <p n:foreach="$flashes as [$kind, $message]" class="notice" data-kind={$kind} role={$kind === 'error' ? 'alert' : 'status'}>{$message}</p>
+    {include content}
+</main>
+</body>
+</html>

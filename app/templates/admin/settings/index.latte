@@ -1,0 +1,140 @@
+{layout '../layout.latte'}
+{varType Anmeldung\Domain\BookingWindow $window}
+{varType string $retentionDays}
+{varType array<string, string> $values} {* for the form *}
+{varType array<string, string> $errors}
+{varType array $input}
+{varType int|null $categoryForm}
+{varType array<int, Anmeldung\Domain\Category> $categories}
+{varType DateTimeImmutable|null $lastRun}
+{varType bool $cronActive}
+
+{block content}
+<h1>Einstellungen</h1>
+
+<section class="card">
+    <h2>Buchung</h2>
+    <dl class="summary">
+        <div><dt>Beginn</dt><dd>{if $window->start === null}nicht festgelegt, keine Buchung möglich{else}{$window->start|date:'d.m.Y, H:i'} Uhr{/if}</dd></div>
+        <div><dt>Ende</dt><dd>{if $window->end === null}offen{else}{$window->end|date:'d.m.Y, H:i'} Uhr{/if}</dd></div>
+        <div><dt>Buchung pausiert</dt><dd>{$window->paused ? 'ja' : 'nein'}</dd></div>
+        <div><dt>Vorlauf</dt><dd>{$window->leadHours} Stunden</dd></div>
+        <div><dt>Löschfrist</dt><dd>{$retentionDays} Tage</dd></div>
+    </dl>
+    <p class="hint">Zum Testen ist die Buchung mit der E-Mail-Adresse eines Verwaltungskontos auch außerhalb des Buchungszeitraums möglich.</p>
+    <p class="actions"><button type="button" command="show-modal" commandfor="booking-dialog">{icon('edit')}Ändern</button></p>
+</section>
+
+<dialog id="booking-dialog" aria-labelledby="booking-title" open={$errors !== [] && $categoryForm === null}>
+    <h2 id="booking-title">Buchung</h2>
+    <form method="post" action="/admin/einstellungen">
+        {$csrf->field()}
+        <fieldset class="field">
+            <legend>Buchungszeitraum</legend>
+            <div class="fields">
+                <div n:foreach="[booking_start: 'Beginn', booking_end: 'Ende (optional)'] as $name => $label" class="field">
+                    <label for={$name}>{$label}</label>
+                    <input type="datetime-local" id={$name} name={$name} value={$values[$name]} n:attr="...invalid($errors, $name)">
+                    {include '../_error.latte', name: $name}
+                </div>
+            </div>
+            <p class="hint">Ohne Beginn ist noch keine Buchung möglich.</p>
+        </fieldset>
+        <div class="field">
+            <label><input type="checkbox" name="paused" value="1" checked={$values['paused'] === '1'}> Buchung pausieren</label>
+        </div>
+        <div class="field">
+            <label for="lead_hours">Vorlauf in Stunden</label>
+            <input type="number" id="lead_hours" name="lead_hours" min="0" max="168" value={$values['lead_hours']} required n:attr="...invalid($errors, 'lead_hours')">
+            <p class="hint">So lange vor Beginn kann ein Termin nicht mehr gebucht werden.</p>
+            {include '../_error.latte', name: 'lead_hours'}
+        </div>
+        <div class="field">
+            <label for="retention_days">Löschfrist in Tagen</label>
+            <input type="number" id="retention_days" name="retention_days" min="1" max="730" value={$values['retention_days']} required n:attr="...invalid($errors, 'retention_days')">
+            <p class="hint">Termine und Buchungen werden so viele Tage nach dem Termin gelöscht.</p>
+            {include '../_error.latte', name: 'retention_days'}
+        </div>
+        <div class="actions">
+            <button>{icon('check')}Speichern</button>
+            <button type="button" class="button-secondary" command="close" commandfor="booking-dialog">Abbrechen</button>
+        </div>
+    </form>
+</dialog>
+
+<section class="card" id="klassentypen">
+    <h2>Klassentypen</h2>
+    {if $categories === []}
+        <p>Keine Klassentypen eingerichtet. Eltern werden dann nicht danach gefragt.</p>
+    {else}
+        <table class="cards">
+            <thead><tr><th scope="col">Name</th><th scope="col">Übersetzt</th><th scope="col">Reihenfolge</th><th scope="col">Aktionen</th></tr></thead>
+            <tbody>
+            <tr n:foreach="$categories as $category">
+                <td data-label="Name">{$category->name()}</td>
+                <td data-label="Übersetzt">{implode(', ', array_diff_key(array_intersect_key(Anmeldung\Service\Translator::LANGUAGES, $category->names), [de: ''])) ?: 'nein'}</td>
+                <td data-label="Reihenfolge">
+                    <form method="post" action="/admin/klassentypen/{$category->id}/verschieben" class="actions">
+                        {$csrf->field()}
+                        <button class="button-secondary" name="direction" value="up" title="Nach oben" disabled={$category->id === array_key_first($categories)}>{icon('arrow-up')}<span class="visually-hidden">{$category->name()} nach oben</span></button>
+                        <button class="button-secondary" name="direction" value="down" title="Nach unten" disabled={$category->id === array_key_last($categories)}>{icon('arrow-down')}<span class="visually-hidden">{$category->name()} nach unten</span></button>
+                    </form>
+                </td>
+                <td data-label="Aktionen">
+                    <div class="actions">
+                        <button type="button" class="button-secondary" command="show-modal" commandfor="category{$category->id}-dialog">{icon('edit')}Bearbeiten<span class="visually-hidden">: {$category->name()}</span></button>
+                        <button type="button" class="button-danger" command="show-modal" commandfor="category{$category->id}-delete">{icon('trash')}Löschen<span class="visually-hidden">: {$category->name()}</span></button>
+                    </div>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+    {/if}
+    <p class="actions"><button type="button" command="show-modal" commandfor="categorynew-dialog">{icon('plus')}Neuer Klassentyp</button></p>
+</section>
+
+{foreach $categories as $category}
+    {var $isEdited = $categoryForm === $category->id}
+    {include '_category.latte', id: $category->id, names: $category->names, input: $isEdited ? $input : [], error: $isEdited ? $errors['category'] : null}
+    <dialog id="category{$category->id}-delete" aria-labelledby="category{$category->id}-delete-title">
+        <h2 id="category{$category->id}-delete-title">„{$category->name()}“ löschen</h2>
+        <form method="post" action="/admin/klassentypen/{$category->id}/loeschen">
+            {$csrf->field()}
+            <p class="notice" data-kind="warning">Termine, die nur diesem Klassentyp zugeordnet sind, können danach nicht mehr gebucht werden.</p>
+            <div class="actions">
+                <button class="button-danger">{icon('trash')}Löschen</button>
+                <button type="button" class="button-secondary" command="close" commandfor="category{$category->id}-delete" autofocus>Abbrechen</button>
+            </div>
+        </form>
+    </dialog>
+{/foreach}
+{include '_category.latte', id: null, names: [], input: $categoryForm === 0 ? $input : [], error: $categoryForm === 0 ? $errors['category'] : null}
+
+<section n:if="$config->setupToken !== ''" class="card">
+    <h2>Notzugang</h2>
+    <p class="notice" data-kind="warning">Der Zugang mit Einrichtungstoken ist offen. Leeren Sie <code>setup_token</code> in der <code>config.php</code>, wenn Sie ihn nicht mehr brauchen.</p>
+</section>
+
+<section class="card">
+    <h2>Verbindung</h2>
+    <p>Ihre IP-Adresse aus Sicht der Anwendung: <code>{$request->ip}</code></p>
+    <p class="hint">Stimmt sie nicht mit Ihrer öffentlichen IP-Adresse überein, tragen Sie sie in der <code>config.php</code> unter <code>trusted_proxies</code> ein. Sonst teilen sich alle Eltern dieselbe Grenze für Anfragen und Buchungen.</p>
+</section>
+
+<section n:if="!$cronActive" class="card">
+    <h2>Cronjob</h2>
+    <p class="notice" data-kind="warning">Es ist kein laufender Cronjob erkennbar. Erinnerungsmails kommen dann möglicherweise nicht rechtzeitig.</p>
+    <p>Letzter Lauf: {$lastRun?->format('d.m.Y H:i') ?? 'noch nie'}</p>
+    <p>Richten Sie alle {Anmeldung\Service\Maintenance::INTERVAL_MINUTES} Minuten einen der folgenden Aufrufe ein:</p>
+    <dl class="summary">
+        <div><dt>Befehl</dt><dd><code>php {$config->rootDir}/cron.php</code></dd></div>
+        <div><dt>URL</dt><dd>
+            {if $config->cronToken !== ''}
+                <code>{$config->baseUrl}/cron/{$config->cronToken}</code>
+            {else}
+                abgeschaltet (<code>cron_token</code> in der <code>config.php</code> ist leer)
+            {/if}
+        </dd></div>
+    </dl>
+</section>
+{/block}

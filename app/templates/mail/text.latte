@@ -1,0 +1,51 @@
+{contentType text}
+{* Plain text, so nothing is escaped. *}
+{varType Anmeldung\Config $config}
+{varType Anmeldung\Service\Translator $t}
+{varType string $greeting}
+{varType list<string> $intro}
+{varType array<string, string> $details}
+{varType string $message}
+{varType list<string> $outro}
+{varType string $button}
+{varType string $link}
+{varType string $extra}
+{$greeting}
+
+{foreach $intro as $paragraph}
+{$paragraph}
+
+{/foreach}
+{if $details !== []}
+{foreach $details as $label => $value}
+{$label}: {$value}
+{/foreach}
+
+{/if}
+{if $message !== ''}
+{$t('mail.message')}
+{$message}
+
+{/if}
+{* With appointment details the sentences introduce the link, otherwise they follow it. *}
+{if $details !== []}
+{foreach $outro as $paragraph}
+{$paragraph}
+
+{/foreach}
+{/if}
+{$button}:
+{$link}
+
+{if $details === []}
+{foreach $outro as $paragraph}
+{$paragraph}
+
+{/foreach}
+{/if}
+{if $extra !== ''}
+{$extra}
+
+{/if}
+{$t('mail.closing')}
+{$config->school['name']}

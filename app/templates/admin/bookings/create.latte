@@ -1,0 +1,16 @@
+{layout '../layout.latte'}
+{varType Anmeldung\Domain\Slot $slot}
+
+{block content}
+<h1>Buchung anlegen</h1>
+{include '_slot.latte'}
+<p class="hint">Mit E-Mail-Adresse erhält die Familie eine Bestätigung.</p>
+<form method="post" action="/admin/termine/{$slot->id}/buchen">
+    {$csrf->field()}
+    {include '_fields.latte'}
+    <div class="actions">
+        <button>Buchung anlegen</button>
+        <a href="/admin">Abbrechen</a>
+    </div>
+</form>
+{/block}

@@ -29,6 +29,7 @@ use Anmeldung\Service\Session;
 use Anmeldung\Service\SmtpMailer;
 use Anmeldung\Service\Translator;
 use Anmeldung\Service\View;
+use Latte\Engine;
 
 /** Wires everything together. One instance handles one request (or one cron run) at one point in time. */
 final class App
@@ -49,6 +50,7 @@ final class App
     public readonly BookingService $booking;
     public readonly Maintenance $maintenance;
 
+    private readonly Engine $latte;
     private readonly string $nonce;
     /** @var list<\Closure(): void> */
     private array $deferred = [];
@@ -78,6 +80,7 @@ final class App
         $this->booking = new BookingService($this);
         $this->maintenance = new Maintenance($this);
 
+        $this->latte = View::engine(dirname(__DIR__) . '/templates', $config->rootDir . '/cache');
         $this->nonce = base64_encode(random_bytes(16));
         $this->useRequest(new Request('GET', '/'));
     }
@@ -150,7 +153,7 @@ final class App
     /** For mails, which may be in another language than the current page. */
     public function viewFor(string $lang): View
     {
-        return new View(__DIR__ . '/../templates', new Translator($lang), ['config' => $this->config]);
+        return new View($this->latte, new Translator($lang), ['config' => $this->config]);
     }
 
     /**
@@ -166,13 +169,10 @@ final class App
     /** @param array<string, mixed> $data */
     public function page(string $template, string $title, array $data = [], int $status = 200): Response
     {
-        $isAdmin = str_starts_with($template, 'admin/');
-        $content = $this->view->render($template, $data);
-
-        return new Response($this->view->render($isAdmin ? 'admin/layout' : 'layout', [
+        return new Response($this->view->render($template, [
             'title' => $title,
-            'content' => $content,
-            'flashes' => $isAdmin ? $this->session->takeFlashes() : [],
+            'flashes' => str_starts_with($template, 'admin/') ? $this->session->takeFlashes() : [],
+            ...$data,
         ]), $status);
     }
 
@@ -206,7 +206,7 @@ final class App
 
     private function createView(string $lang, bool $keepLang): View
     {
-        return new View(__DIR__ . '/../templates', new Translator($lang), [
+        return new View($this->latte, new Translator($lang), [
             'config' => $this->config,
             'request' => $this->request,
             'csrf' => $this->csrf,

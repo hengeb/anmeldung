@@ -1,0 +1,10 @@
+{layout '../layout.latte'}
+{varType string $token}
+{varType bool $isTest} {* bookable only because the address belongs to an admin *}
+
+{block content}
+<h1>{$t('book.title')}</h1>
+<div n:if="$isTest" class="notice" data-kind="warning"><p>{$t('phase.test')}</p></div>
+{include '_phase.latte'}
+<p class="actions"><a class="button button-secondary" href={$url("/t/$token")}>{$t('nav.back')}</a></p>
+{/block}

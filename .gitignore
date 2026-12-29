@@ -1,6 +1,7 @@
 /.env
 /.phpunit.cache/
 /vendor/
+/cache/
 /config.php
 /public/branding/*
 !/public/branding/.gitkeep

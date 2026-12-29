@@ -1,0 +1,30 @@
+{layout '../layout.latte'}
+{varType Anmeldung\Domain\Slot $slot}
+{varType DateTimeImmutable $now}
+
+{block content}
+{var $booking = $slot->booking}
+{var $isPast = $slot->startsAt <= $now}
+<h1>Buchung absagen</h1>
+{include '_slot.latte'}
+<p><strong>{$booking->data->childNames}</strong> ({$booking->data->guardianName}, {$booking->data->phone})</p>
+<p class="notice" data-kind="warning">
+    {if $isPast}
+        Die Buchung wird gelöscht.
+    {else}
+        {include '_mail_hint.latte', booking: $booking}
+        Der Termin bleibt bestehen und wird wieder frei.
+    {/if}
+</p>
+<form method="post" action="/admin/buchungen/{$booking->id}/absagen">
+    {$csrf->field()}
+    <div n:if="!$isPast && $booking->email !== null" class="field">
+        <label for="message">Nachricht an die Familie (optional)</label>
+        <textarea id="message" name="message" rows="4" maxlength="2000"></textarea>
+    </div>
+    <div class="actions">
+        <button class="button-danger">Buchung absagen</button>
+        <a href="/admin">Abbrechen</a>
+    </div>
+</form>
+{/block}

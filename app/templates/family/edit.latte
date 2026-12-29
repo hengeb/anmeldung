@@ -1,0 +1,27 @@
+{layout '../layout.latte'}
+{varType string $token}
+{varType Anmeldung\Domain\Slot $slot}
+{varType Anmeldung\Domain\BookingData $data}
+{varType array<string, string> $errors}
+{varType array<int, array> $options} {* class types: name and state (here, other_room or impossible) *}
+{varType int|null $categoryId}
+
+{block content}
+<h1>{$t('book.change')}</h1>
+<p><strong>{$t->date($slot->startsAt)}, {$t('field.time_range', [start: $t->time($slot->startsAt), end: $t->time($slot->endsAt)])}</strong></p>
+<div class="notice" data-kind="info"><p>{$t('edit.text')}</p></div>
+<form method="post" action={$url("/t/$token/aendern/{$slot->booking?->id}")}>
+    {include '_fields.latte'}
+    <div n:if="count($options) > 1" class="field">
+        <label for="category">{$t('field.category')}</label>
+        <select id="category" name="category" n:attr="...invalid($errors, 'category')">
+            <option n:foreach="$options as $id => $option" value={$id} selected={$id === $categoryId} disabled={$option['state'] === 'impossible'}>{if $option['state'] === 'here'}{$option['name']}{else}{$t("edit.category_{$option['state']}", [name: $option['name']])}{/if}</option>
+        </select>
+        <p n:ifset="$errors['category']" class="error" id="category-error">{$t($errors['category'])}</p>
+    </div>
+    <p class="actions step-buttons">
+        <a class="button button-secondary" href={$url("/t/$token")}>{icon('arrow-left')} {$t('nav.back')}</a>
+        <button type="submit">{icon('check')} {$t('edit.submit')}</button>
+    </p>
+</form>
+{/block}

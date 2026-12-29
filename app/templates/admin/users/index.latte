@@ -1,0 +1,53 @@
+{layout '../layout.latte'}
+{varType list<Anmeldung\Domain\User> $users}
+{varType string|null $error} {* of the form for a new account *}
+
+{block content}
+{var $ownId = $auth->user()?->id}
+<h1>Konten</h1>
+<table class="cards">
+    <thead><tr><th scope="col">E-Mail-Adresse</th><th scope="col">Letzte Anmeldung</th><th scope="col">Aktionen</th></tr></thead>
+    <tbody>
+    <tr n:foreach="$users as $user">
+        <td data-label="E-Mail">{$user->email}{if $user->id === $ownId} <span class="badge">Sie selbst</span>{/if}</td>
+        <td data-label="Angemeldet">{$user->lastLoginAt?->format('d.m.Y H:i') ?? 'noch nie'}</td>
+        <td data-label="Aktionen">
+            <button n:if="$user->id !== $ownId" type="button" class="button-danger" command="show-modal" commandfor="user{$user->id}-delete">{icon('trash')}Löschen<span class="visually-hidden">: {$user->email}</span></button>
+        </td>
+    </tr>
+    </tbody>
+</table>
+<p class="actions"><button type="button" command="show-modal" commandfor="new-dialog">{icon('plus')}Neues Konto</button></p>
+
+{foreach $users as $user}
+    <dialog n:if="$user->id !== $ownId" id="user{$user->id}-delete" aria-labelledby="user{$user->id}-delete-title">
+        <h2 id="user{$user->id}-delete-title">Konto löschen</h2>
+        <form method="post" action="/admin/konten/{$user->id}/loeschen">
+            {$csrf->field()}
+            <p>Soll das Konto „{$user->email}“ wirklich gelöscht werden?</p>
+            <div class="actions">
+                <button class="button-danger">{icon('trash')}Löschen</button>
+                <button type="button" class="button-secondary" command="close" commandfor="user{$user->id}-delete" autofocus>Abbrechen</button>
+            </div>
+        </form>
+    </dialog>
+{/foreach}
+
+<dialog id="new-dialog" aria-labelledby="new-title" open={$error !== null}>
+    {var $errors = $error === null ? [] : ['new-email' => $error]}
+    <h2 id="new-title">Neues Konto</h2>
+    <form method="post" action="/admin/konten">
+        {$csrf->field()}
+        <div class="field">
+            <label for="new-email">E-Mail-Adresse</label>
+            <input type="email" id="new-email" name="email" value={$request->str('email')} maxlength="254" autocomplete="off" required n:attr="...invalid($errors, 'new-email')">
+            <p class="hint">Wer Zugriff auf dieses Postfach hat, kann sich anmelden und alles verwalten.</p>
+            {include '../_error.latte', errors: $errors, name: 'new-email'}
+        </div>
+        <div class="actions">
+            <button>{icon('plus')}Konto anlegen</button>
+            <button type="button" class="button-secondary" command="close" commandfor="new-dialog">Abbrechen</button>
+        </div>
+    </form>
+</dialog>
+{/block}

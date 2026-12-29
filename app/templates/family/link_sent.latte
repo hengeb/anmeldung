@@ -1,0 +1,11 @@
+{layout '../layout.latte'}
+{varType string $email}
+
+{block content}
+<div class="card">
+    <h1>{$t('link_sent.title')}</h1>
+    <p>{$t('link_sent.text', [email: $email])}</p>
+    <p class="hint">{$t('link_sent.hint')}</p>
+    <p class="actions"><a class="button button-secondary" href={$url('/')}>{$t('nav.home')}</a></p>
+</div>
+{/block}

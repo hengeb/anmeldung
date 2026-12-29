@@ -1,0 +1,14 @@
+{varType Anmeldung\Service\Translator $t}
+{varType Anmeldung\Domain\Slot $slot}
+{varType bool $room}
+{varType Anmeldung\Domain\Category|null $category}
+
+<dl class="summary">
+    <div><dt>{$t('field.date')}</dt><dd>{$t->date($slot->startsAt)}</dd></div>
+    <div><dt>{$t('field.time')}</dt><dd>{$t('field.time_range', [start: $t->time($slot->startsAt), end: $t->time($slot->endsAt)])}</dd></div>
+    <div n:if="$room"><dt>{$t('field.room')}</dt><dd>{$slot->room}</dd></div>
+    <div n:if="$category !== null"><dt>{$t('field.category')}</dt><dd>{$category->name($t->lang)}</dd></div>
+    {if $room && $slot->booking !== null}
+        {include '_data.latte', data: $slot->booking->data}
+    {/if}
+</dl>

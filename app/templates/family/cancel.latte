@@ -1,0 +1,17 @@
+{layout '../layout.latte'}
+{varType string $token}
+{varType Anmeldung\Domain\Slot $slot}
+
+{block content}
+<div class="card">
+    <h1>{$t('cancel.title')}</h1>
+    {include '_appointment.latte', slot: $slot, room: true, category: null}
+    <p>{$t('cancel.text')}</p>
+    <form method="post" action={$url("/t/$token/stornieren/{$slot->booking?->id}")}>
+        <p class="actions">
+            <button type="submit" class="button-danger">{$t('cancel.submit')}</button>
+            <a class="button button-secondary" href={$url("/t/$token")}>{$t('cancel.keep')}</a>
+        </p>
+    </form>
+</div>
+{/block}

@@ -1,0 +1,18 @@
+{* Status message of the booking period. *}
+{varType Anmeldung\Service\Translator $t}
+{varType Anmeldung\Domain\BookingPhase $phase}
+{varType Anmeldung\Domain\BookingWindow $window}
+{varType DateTimeImmutable|null $nextRelease}
+
+{var $isOpen = $phase === Anmeldung\Domain\BookingPhase::Open}
+{var $isBefore = $phase === Anmeldung\Domain\BookingPhase::Before}
+{var $at = fn(DateTimeImmutable $date): array => [date: $t->date($date), time: $t->time($date)]}
+<div class="notice" data-kind={$isOpen ? 'info' : 'warning'}>
+    <p>
+        {if $isBefore && $window->start === null}{$t('phase.before_unknown')}
+        {elseif $isBefore}{$t('phase.before', $at($window->start))}
+        {elseif $isOpen && $window->end !== null}{$t('phase.open_until', $at($window->end))}
+        {else}{$t("phase.$phase->value")}{/if}
+    </p>
+    <p n:if="$nextRelease !== null">{$t('phase.next_release', $at($nextRelease))}</p>
+</div>

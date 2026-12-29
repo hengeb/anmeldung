@@ -45,6 +45,8 @@ Repository: github.com/hengeb/anmeldung
 
    Steht auf dem Server kein Composer zur Verfügung, den Befehl auf dem eigenen Rechner ausführen und den Ordner `vendor` mitkopieren.
 
+   Die Anwendung legt neben `app/` selbst den Ordner `cache` für übersetzte Templates an. Darf sie dort nicht schreiben, funktioniert sie trotzdem, nur etwas langsamer. Der Ordner lässt sich jederzeit gefahrlos löschen.
+
 3. `config.example.php` als `config.php` neben `app/` und `public/` auf den Server kopieren und ausfüllen. Pflicht sind `app_key`, `base_url`, `school.name`, `database.name`, `database.user`, `mail.host` und `mail.from`. Fehlt davon etwas, startet die Anwendung nicht und nennt die Angabe im Fehlerprotokoll. Alles andere bekommt sonst den Vorgabewert:
    - `app_key`: mindestens 32 zufällige Zeichen, z. B. mit `openssl rand -hex 32`. Eine Änderung macht alle verschickten Links ungültig.
    - `setup_token`: Zugang ohne E-Mail, siehe Schritt 5. Mindestens 20 zufällige Zeichen, z. B. mit `openssl rand -hex 32`.
@@ -88,7 +90,7 @@ Repository: github.com/hengeb/anmeldung
 
 1. Datenbank sichern.
 2. Die Dateien aus Schritt 1 der Installation neu kopieren. `config.php` und der Inhalt von `public/branding/` bleiben dabei erhalten. Beide liegen nicht im Repository. Neue Einstellungen stehen in `config.example.php`. In `config.php` gehören sie nur, wenn die Vorgabe nicht passt.
-3. Composer erneut ausführen (Schritt 2 der Installation), wenn sich `composer.json` oder `composer.lock` geändert hat.
+3. Composer erneut ausführen (Schritt 2 der Installation), wenn sich `composer.json` oder `composer.lock` geändert hat. Bis das erledigt ist, kann die Seite kurz nicht erreichbar sein.
 4. Die Seite aufrufen. Die Datenbank wird über die Migrationen automatisch angepasst.
 
 ## 5. nginx ohne `.htaccess`

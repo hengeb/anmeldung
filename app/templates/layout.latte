@@ -1,0 +1,54 @@
+{* Family pages. *}
+{varType Anmeldung\Config $config}
+{varType Anmeldung\Http\Request $request}
+{varType Anmeldung\Service\Translator $t}
+{varType Closure $url}
+{varType string $nonce}
+{varType string $title}
+
+{var $languages = Anmeldung\Service\Translator::LANGUAGES}
+{var $school = $config->school}
+{var $logo = $config->brandingUrl('logo')}
+{var $favicon = $config->brandingUrl('favicon')}
+{var $query = array_filter($request->query, is_string(...))}
+{* "/link" only answers POST requests. Unusual paths (error pages) could be read as links to other hosts. *}
+{var $languagePath = $request->path !== '/link' && preg_match('#^/[\w/-]*$#D', $request->path) === 1 ? $request->path : '/'}
+<!DOCTYPE html>
+<html lang={$t->lang} dir={$t->direction()}>
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{$title} · {$school['name']}</title>
+    <link n:if="$favicon !== null" rel="icon" href={$favicon}>
+    <link rel="stylesheet" href="/assets/css/app.css">
+    {* Config allows nothing but #RRGGBB. *}
+    <style nonce={$nonce}>:root { --accent: {$school['accent_color']|noescape}; }</style>
+</head>
+<body class="family">
+<a class="skip-link" href="#main">{$t('nav.skip')}</a>
+<header class="site-header">
+    <a class="brand" href={$url('/')}>
+        {if $logo !== null}
+            <img src={$logo} alt={$school['name']}>
+        {else}
+            {$school['name']}
+        {/if}
+    </a>
+    <details class="language">
+        <summary>{icon('language')}<span class="visually-hidden">{$t('nav.language')}: </span>{$languages[$t->lang]}</summary>
+        <ul>
+            <li n:foreach="$languages as $code => $name"><a lang={$code} hreflang={$code}
+                href="{$languagePath}?{http_build_query([...$query, 'lang' => $code])}"
+                aria-current={$code === $t->lang ? 'true' : null}>{$name}</a></li>
+        </ul>
+    </details>
+</header>
+<main id="main">{include content}</main>
+<footer class="site-footer">
+    <a href={$url('/datenschutz')}>{$t('nav.privacy')}</a>
+    <a n:if="$school['imprint_url'] !== ''" href={$school['imprint_url']}>{$t('nav.imprint')}</a>
+    <a n:if="$school['website'] !== ''" href={$school['website']}>{$t('nav.website')}</a>
+    <a class="source" href="https://github.com/hengeb/anmeldung">{$t('nav.source')}</a>
+</footer>
+</body>
+</html>

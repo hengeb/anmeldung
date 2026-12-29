@@ -1,0 +1,14 @@
+{layout '../layout.latte'}
+{varType string $email}
+{varType string $token}
+
+{block content}
+<div class="card">
+    <h1>Anmelden</h1>
+    <p>Sie melden sich als <strong>{$email}</strong> an.</p>
+    <form method="post" action="/admin/login/{$token}">
+        {$csrf->field()}
+        <p class="actions"><button>Jetzt anmelden</button></p>
+    </form>
+</div>
+{/block}

@@ -1,0 +1,33 @@
+{layout '../layout.latte'}
+{varType array<string, array> $changes} {* text key => language => last change *}
+
+{block content}
+<h1>Texte</h1>
+<table class="cards">
+    <thead>
+    <tr>
+        <th scope="col">Text</th>
+        <th scope="col">Letzte Änderung (Deutsch)</th>
+        <th scope="col">Übersetzungen</th>
+        <th scope="col">Aktionen</th>
+    </tr>
+    </thead>
+    <tbody>
+    {foreach Anmeldung\Repository\TextRepository::KEYS as $key => $label}
+        {var $dates = $changes[$key]}
+        {var $missing = count(array_diff_key(Anmeldung\Service\Translator::LANGUAGES, $dates, [de: '']))}
+        {var $outdated = isset($dates['de']) ? count(array_filter($dates, fn(DateTimeImmutable $date): bool => $date < $dates['de'])) : 0}
+        <tr>
+            <th scope="row"><a href="/admin/texte/{$key}/de">{$label}</a></th>
+            <td data-label="Geändert">{if isset($dates['de'])}{$dates['de']|date:'d.m.Y, H:i'} Uhr{else}<span class="badge" data-kind="warning">leer</span>{/if}</td>
+            <td data-label="Übersetzungen">
+                <span n:if="$outdated > 0" class="badge" data-kind="warning">{$outdated} ggf. nicht aktuell</span>
+                <span n:if="$missing > 0" class="badge">{$missing} nicht übersetzt</span>
+                <span n:if="$outdated + $missing === 0" class="badge" data-kind="success">vollständig</span>
+            </td>
+            <td data-label="Aktionen"><a href="/admin/texte/{$key}/de">{icon('edit')}Bearbeiten<span class="visually-hidden">: {$label}</span></a></td>
+        </tr>
+    {/foreach}
+    </tbody>
+</table>
+{/block}

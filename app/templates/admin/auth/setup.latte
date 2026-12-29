@@ -1,0 +1,25 @@
+{layout '../layout.latte'}
+{varType array<string, string> $errors}
+
+{block content}
+<div class="card">
+    <h1>Zugang mit Einrichtungstoken</h1>
+    <p>Für das erste Konto und für den Notfall, wenn keine E-Mails ankommen. Das Einrichtungstoken steht als <code>setup_token</code>
+        in der <code>config.php</code>. Leeren Sie es dort anschließend.</p>
+    <form method="post" action="/admin/setup">
+        {$csrf->field()}
+        <div class="field">
+            <label for="token">Einrichtungstoken</label>
+            <input id="token" name="token" type="password" autocomplete="off" required n:attr="...invalid($errors, 'token')">
+            {include '../_error.latte', name: 'token'}
+        </div>
+        <div class="field">
+            <label for="email">Ihre E-Mail-Adresse</label>
+            <input id="email" name="email" type="email" value={$request->str('email')} maxlength="254" autocomplete="email" required n:attr="...invalid($errors, 'email')">
+            <p class="hint">Gibt es noch kein Konto mit dieser Adresse, wird es angelegt.</p>
+            {include '../_error.latte', name: 'email'}
+        </div>
+        <p class="actions"><button>Anmelden</button></p>
+    </form>
+</div>
+{/block}

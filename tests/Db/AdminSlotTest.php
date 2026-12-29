@@ -63,8 +63,8 @@ final class AdminSlotTest extends DbTestCase
         $this->slot('2027-02-01 09:00', 'later', [$category], '2027-01-20 00:00');
 
         $body = $this->get('/admin')->body;
-        self::assertStringContainsString('<section data-day="2027-01-05" data-past hidden>', $body);
-        self::assertStringContainsString('<section data-day="2027-02-01" >', $body);
+        self::assertStringContainsString('<section data-day="2027-01-05" data-past="" hidden>', $body);
+        self::assertStringContainsString('<section data-day="2027-02-01">', $body);
         self::assertStringContainsString('buchbar ab 20.01.2027', $body);
         self::assertSame(2, substr_count($body, 'data-status="free"'));
         self::assertSame(1, substr_count($body, 'data-status="free unreleased"'));

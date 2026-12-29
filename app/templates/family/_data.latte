@@ -1,0 +1,5 @@
+{* What the family told us, as rows of a summary. *}
+{varType Anmeldung\Service\Translator $t}
+{varType Anmeldung\Domain\BookingData|null $data}
+
+<div n:foreach="$data?->toArray() ?? [] as $field => $value"><dt>{$t("field.$field")}</dt><dd><bdi dir={$field === 'phone' ? 'ltr' : null}>{$value}</bdi></dd></div>

@@ -1,0 +1,26 @@
+{varType Anmeldung\Service\Csrf $csrf}
+{varType int|null $id}
+{varType array<string, string> $names}
+{varType array $input}
+{varType string|null $error}
+
+{var $prefix = 'category' . ($id ?? 'new')}
+<dialog id="{$prefix}-dialog" aria-labelledby="{$prefix}-title" open={$error !== null}>
+    <h2 id="{$prefix}-title">{$id === null ? 'Neuer Klassentyp' : 'Klassentyp bearbeiten'}</h2>
+    <p n:if="$error !== null" class="notice" data-kind="error" role="alert">{$error}</p>
+    <form method="post" action="/admin/klassentypen">
+        {$csrf->field()}
+        <input n:if="$id !== null" type="hidden" name="id" value={$id}>
+        <div class="fields">
+            <div n:foreach="Anmeldung\Service\Translator::LANGUAGES as $lang => $language" class="field">
+                <label for="{$prefix}-{$lang}">Name ({$language})</label>
+                <input id="{$prefix}-{$lang}" name="name_{$lang}" maxlength="100" dir={$lang === 'ar' ? 'rtl' : 'ltr'}
+                    value={$input["name_$lang"] ?? $names[$lang] ?? ''} required={$lang === 'de'}>
+            </div>
+        </div>
+        <div class="actions">
+            <button>{icon('check')}Speichern</button>
+            <button type="button" class="button-secondary" command="close" commandfor="{$prefix}-dialog">Abbrechen</button>
+        </div>
+    </form>
+</dialog>

@@ -1,0 +1,18 @@
+{* What the family tells us, for booking and for later changes. *}
+{varType Anmeldung\Service\Translator $t}
+{varType Closure $url}
+{varType Anmeldung\Domain\BookingData|null $data}
+{varType array<string, string> $errors}
+
+{var $autocomplete = [guardian_name: 'name', phone: 'tel']}
+{foreach Anmeldung\Domain\BookingData::FIELDS as $field => $length}
+    <div class="field">
+        <label for={$field}>{$t("field.$field")}</label>
+        <input type={$field === 'phone' ? 'tel' : 'text'} id={$field} name={$field}
+            value={$data?->toArray()[$field] ?? ''} maxlength={$length} required
+            autocomplete={$autocomplete[$field] ?? 'off'}
+            n:attr="...invalid($errors, $field)">
+        <p n:ifset="$errors[$field]" class="error" id="{$field}-error">{$t($errors[$field])}</p>
+    </div>
+{/foreach}
+<p class="hint">{$t('privacy.use')} <a href={$url('/datenschutz')} target="_blank" rel="noopener">{$t('privacy.link')}</a></p>

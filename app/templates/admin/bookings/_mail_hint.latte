@@ -1,0 +1,4 @@
+{varType Anmeldung\Domain\Booking $booking}
+
+{if $booking->email === null}Es ist keine E-Mail-Adresse hinterlegt. Bitte benachrichtigen Sie die Familie selbst.
+{else}Die Familie erhält eine E-Mail an {$booking->email}.{/if}

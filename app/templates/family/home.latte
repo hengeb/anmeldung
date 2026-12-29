@@ -1,0 +1,40 @@
+{layout '../layout.latte'}
+{varType string $welcome} {* sanitized HTML *}
+{varType Anmeldung\Domain\BookingPhase $phase}
+{varType array<string, array> $days} {* date and count *}
+{varType string $email}
+{varType string|null $error}
+{varType string $stamp}
+
+{block content}
+{var $emailError = $error === 'error.email'}
+<h1>{$t('home.title')}</h1>
+<div n:if="$welcome !== ''" class="prose">{$welcome|noescape}</div>
+{include '_phase.latte'}
+<section n:if="$days !== []" class="card">
+    <h2>{$t('home.free_days')}</h2>
+    <dl class="summary">
+        <div n:foreach="$days as $day"><dt>{$t->date($day['date'])}</dt><dd>{$t('home.free_count', [count: $day['count']])}</dd></div>
+    </dl>
+</section>
+<section class="card">
+    <h2>{$t('home.link_title')}</h2>
+    <p>{$t($phase === Anmeldung\Domain\BookingPhase::Open ? 'home.link_intro' : 'home.link_intro_manage')}</p>
+    <form method="post" action={$url('/link')}>
+        <p n:if="$error !== null && !$emailError" class="notice" data-kind="error" role="alert">{$t($error)}</p>
+        <input type="hidden" name="stamp" value={$stamp}>
+        <div class="honeypot" aria-hidden="true">
+            <label for="hp_field">{$t('field.leave_empty')}</label>
+            <input type="text" id="hp_field" name="hp_field" tabindex="-1" autocomplete="off">
+        </div>
+        <div class="field">
+            <label for="email">{$t('field.email')}</label>
+            <input type="email" id="email" name="email" value={$email} autocomplete="email" maxlength="254" required
+                n:attr="...invalid($emailError ? [email: $error] : [], 'email')">
+            <p n:if="$emailError" class="error" id="email-error">{$t('error.email')}</p>
+        </div>
+        <p class="actions"><button type="submit">{icon('mail')} {$t('home.link_button')}</button></p>
+        <p class="hint">{$t('home.link_privacy')} <a href={$url('/datenschutz')} target="_blank" rel="noopener">{$t('privacy.link')}</a></p>
+    </form>
+</section>
+{/block}

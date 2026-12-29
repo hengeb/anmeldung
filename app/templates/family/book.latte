@@ -1,0 +1,104 @@
+{* One step of the booking flow. Once personal data is involved ($posted), everything travels in POST bodies. *}
+{layout '../layout.latte'}
+{varType string $token}
+{varType bool $isTest} {* bookable only because the address belongs to an admin *}
+{varType string $step} {* category, slot, details or review *}
+{varType list<string> $steps}
+{varType array<string, string> $selection} {* category and slot *}
+{varType Anmeldung\Domain\BookingData|null $data}
+{varType bool $posted}
+{varType string|null $notice}
+{varType array<string, string> $errors}
+{varType array<int, string> $choices} {* class types *}
+{varType array<string, array> $days} {* title, count and times (value => text) *}
+{varType string $chosenDay}
+{varType Anmeldung\Domain\Slot $slot}
+{varType Anmeldung\Domain\Category|null $category}
+{varType string $email}
+
+{block content}
+{var $path = "/t/$token/buchen"}
+{var $index = (int) array_search($step, $steps, true)}
+{var $previous = $index > 0 ? $steps[$index - 1] : null}
+{* The selection made before the given step. *}
+{var $before = fn(string $name): array => array_slice($selection, 0, (int) array_search($name, array_keys($selection), true), true)}
+{var $to = fn(array $chosen): string => $url($path, array_filter($chosen, fn(string $value): bool => $value !== ''))}
+{var $backLink = $previous === null ? $url("/t/$token") : $to($before($previous))}
+
+<p class="step">{$t('book.step', [step: $index + 1, total: count($steps)])}</p>
+<h1>{$t("book.$step")}</h1>
+<div n:if="$isTest" class="notice" data-kind="warning"><p>{$t('phase.test')}</p></div>
+<div n:if="$notice !== null" class="notice" data-kind="warning" role="alert"><p>{$t($notice)}</p></div>
+
+{if $step === 'category' || $step === 'slot'}
+    <form n:tag-if="$posted" method="post" action={$to($selection)}>
+        {if $posted}
+            {include hidden, [...array_diff_key([...array_fill_keys(array_keys($selection), ''), ...$before($step)], [$step => '']), ...$data?->toArray() ?? [], action: 'review']}
+        {/if}
+        {if $step === 'category'}
+            <ul class="choices">
+                {foreach $choices as $value => $title}
+                    {include choice, $posted, $step, (string) $value, $title, $to([...$before($step), $step => (string) $value])}
+                {/foreach}
+            </ul>
+        {else}
+            {var $showAll = array_sum(array_map(fn(array $day): int => count($day['times']), $days)) <= 12}
+            {var $openDay = isset($days[$chosenDay]) ? $chosenDay : array_key_first($days)}
+            <details n:foreach="$days as $date => $day" class="day" open={$showAll || $date === $openDay}>
+                <summary><h2>{$day['title']}</h2><small>{$t('home.free_count', [count: $day['count']])}</small></summary>
+                <ul class="choices times">
+                    {foreach $day['times'] as $value => $time}
+                        {include choice, $posted, $step, $value, $time, $to([...$before($step), $step => $value])}
+                    {/foreach}
+                </ul>
+            </details>
+        {/if}
+        {if !$posted}
+            <p class="actions"><a class="button button-secondary" href={$backLink}>{icon('arrow-left')} {$t('nav.back')}</a></p>
+        {elseif $previous !== null}
+            <p class="actions"><button class="button-secondary" name="back" value={$previous}>{icon('arrow-left')} {$t('nav.back')}</button></p>
+        {/if}
+    </form>
+{else}
+    {include '_appointment.latte', slot: $slot, room: false, category: $category}
+    <form method="post" action={$to($selection)}>
+        {if $step === 'details'}
+            {include hidden, $selection}
+            {* The enter key uses the first button of a form. That must not be “back”. *}
+            <button type="submit" name="action" value="review" class="visually-hidden" tabindex="-1" aria-hidden="true">{$t('nav.next')}</button>
+            {include '_fields.latte'}
+            <p class="actions step-buttons">
+                {if $posted}
+                    <button type="submit" class="button-secondary" name="back" value="slot" formnovalidate>{icon('arrow-left')} {$t('nav.back')}</button>
+                {else}
+                    <a class="button button-secondary" href={$backLink}>{icon('arrow-left')} {$t('nav.back')}</a>
+                {/if}
+                <button type="submit" name="action" value="review">{$t('nav.next')} {icon('arrow-right')}</button>
+            </p>
+        {else}
+            {include hidden, [...$selection, ...$data?->toArray() ?? []]}
+            <dl class="summary">
+                {include '_data.latte'}
+                <div><dt>{$t('field.email')}</dt><dd><bdi>{$email}</bdi></dd></div>
+            </dl>
+            <p>{$t('book.review_hint')}</p>
+            <p class="actions step-buttons">
+                <button type="submit" class="button-secondary" name="action" value="edit">{icon('arrow-left')} {$t('book.change')}</button>
+                <button type="submit" name="action" value="confirm">{icon('check')} {$t('book.submit')}</button>
+            </p>
+        {/if}
+    </form>
+{/if}
+{/block}
+
+{define hidden, array $fields}
+    <input n:foreach="$fields as $name => $value" type="hidden" name={$name} value={$value}>
+{/define}
+
+{* A link, or a button once personal data is involved. *}
+{define choice, bool $posted, string $name, string $value, string $title, string $link}
+    <li>
+        {if $posted}<button name={$name} value={$value}>{$title}</button>
+        {else}<a href={$link}>{$title}</a>{/if}
+    </li>
+{/define}

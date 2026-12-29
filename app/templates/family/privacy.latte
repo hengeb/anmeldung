@@ -1,0 +1,9 @@
+{layout '../layout.latte'}
+{varType string $html} {* sanitized HTML *}
+
+{block content}
+<h1>{$t('privacy.title')}</h1>
+<div class="prose">
+    {if $html !== ''}{$html|noescape}{else}<p>{$t('privacy.empty')}</p>{/if}
+</div>
+{/block}

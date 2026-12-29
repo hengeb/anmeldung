@@ -1,0 +1,44 @@
+{layout '../layout.latte'}
+{varType Anmeldung\Domain\Slot $slot}
+{varType array<string, list<Anmeldung\Domain\Slot>> $days}
+{varType string $message}
+{varType string|null $error}
+{varType array<int, Anmeldung\Domain\Category> $categories}
+
+{block content}
+{var $booking = $slot->booking}
+{var $category = $categories[$booking->categoryId ?? 0] ?? null}
+{var $errors = $error === null ? [] : [slot_id: $error]}
+<h1>Buchung verschieben</h1>
+{include '_slot.latte'}
+<p><strong>{$booking->data->childNames}</strong> ({$booking->data->guardianName}){if $category !== null}, {$category->name()}{/if}</p>
+<p class="hint">{include '_mail_hint.latte', booking: $booking}</p>
+{if $days === []}
+    <p class="notice" data-kind="info">Es gibt keinen freien künftigen Termin. <a href="/admin">Zurück</a></p>
+{else}
+    <form method="post" action="/admin/buchungen/{$booking->id}/verschieben">
+        {$csrf->field()}
+        <div class="field">
+            <label for="slot_id">Neuer Termin</label>
+            <select id="slot_id" name="slot_id" required n:attr="...invalid($errors, 'slot_id')">
+                <option value="">Bitte wählen</option>
+                <optgroup n:foreach="$days as $targets" label={$t->date($targets[0]->startsAt)}>
+                    {foreach $targets as $target}
+                        {var $types = implode(', ', array_map(fn(int $id): string => isset($categories[$id]) ? $categories[$id]->name() : '', $target->categoryIds))}
+                        <option value={$target->id}>{$target->startsAt|date:'d.m. H:i'} Uhr, Raum {$target->room}{if $types !== ''} ({$types}){/if}</option>
+                    {/foreach}
+                </optgroup>
+            </select>
+            {include '../_error.latte', errors: $errors, name: 'slot_id'}
+        </div>
+        <div n:if="$booking->email !== null" class="field">
+            <label for="message">Nachricht an die Familie (optional)</label>
+            <textarea id="message" name="message" rows="4" maxlength="2000">{$message}</textarea>
+        </div>
+        <div class="actions">
+            <button>Verschieben</button>
+            <a href="/admin">Abbrechen</a>
+        </div>
+    </form>
+{/if}
+{/block}

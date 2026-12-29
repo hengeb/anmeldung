@@ -1,0 +1,52 @@
+{layout '../layout.latte'}
+{varType string $key}
+{varType string $lang}
+{varType string $html}
+{varType array<string, DateTimeImmutable> $changes} {* language => last change *}
+{varType string $german} {* sanitized HTML *}
+{varType string|null $error}
+
+{block content}
+{var $languages = Anmeldung\Service\Translator::LANGUAGES}
+{var $isOutdated = fn(string $code): bool => isset($changes['de'], $changes[$code]) && $changes[$code] < $changes['de']}
+{var $errors = $error === null ? [] : [html: $error]}
+<link rel="stylesheet" href="/assets/trix/trix.css">
+<script src="/assets/trix/trix.umd.min.js" defer></script>
+
+<p><a href="/admin/texte">{icon('arrow-left')}Alle Texte</a></p>
+<div class="title-row">
+    <h1>{Anmeldung\Repository\TextRepository::KEYS[$key]}</h1>
+    <details class="language">
+        <summary>{icon('language')}<span class="visually-hidden">Sprache wählen, aktuell: </span>{$languages[$lang]}</summary>
+        <ul>
+            <li n:foreach="$languages as $code => $name"><a href="/admin/texte/{$key}/{$code}" aria-current={$code === $lang ? 'page' : null}>
+                {$name}
+                {if !isset($changes[$code])}<span class="badge">{$code === 'de' ? 'leer' : 'nicht übersetzt'}</span>
+                {elseif $isOutdated($code)}<span class="badge" data-kind="warning">ggf. nicht aktuell</span>{/if}
+            </a></li>
+        </ul>
+    </details>
+</div>
+<p class="hint">
+    {if isset($changes[$lang])}Letzte Änderung: {$changes[$lang]|date:'d.m.Y, H:i'} Uhr
+    {elseif $lang === 'de'}Noch kein Text vorhanden.
+    {else}Noch nicht übersetzt, es erscheint der deutsche Text.{/if}
+</p>
+<p n:if="$isOutdated($lang)" class="notice" data-kind="warning">Diese Übersetzung ist möglicherweise nicht aktuell: Der deutsche Text wurde danach geändert
+    ({$changes['de']|date:'d.m.Y, H:i'} Uhr). Passt die Übersetzung noch, genügt es, sie erneut zu speichern.</p>
+<form method="post" action="/admin/texte/{$key}/{$lang}">
+    {$csrf->field()}
+    <div class="field">
+        <label id="html-label" for="html">Text</label>
+        <textarea id="html" name="html" rows="15" lang={$lang} dir={$lang === 'ar' ? 'rtl' : 'ltr'} data-editor n:attr="...invalid($errors, 'html')">{$html}</textarea>
+        <p class="hint">Ein leerer Text wird entfernt{if $lang !== 'de'}, dann erscheint der deutsche{/if}.</p>
+        {include '../_error.latte', errors: $errors, name: 'html'}
+    </div>
+    <p class="actions"><button>{icon('check')}Speichern</button></p>
+</form>
+
+<section n:if="$german !== ''" class="card">
+    <h2>Deutscher Text als Vorlage</h2>
+    <div class="prose" lang="de" dir="ltr">{$german|noescape}</div>
+</section>
+{/block}

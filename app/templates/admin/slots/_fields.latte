@@ -1,0 +1,34 @@
+{varType array<string, mixed> $form}
+{varType array<string, string> $errors}
+{varType array<int, Anmeldung\Domain\Category> $categories}
+{varType Anmeldung\Domain\BookingWindow $window}
+{varType bool $create}
+{varType bool $locked} {* time and room cannot be changed *}
+
+{var $inputs = [
+    date: ['Datum', 'date', []],
+    start: [$create ? 'Startzeit' : 'Beginn', 'time', []],
+    end: [$create ? 'Endzeit' : 'Ende', 'time', []],
+    ...($create ? [duration: ['Dauer (Minuten)', 'number', [min: 5, max: 240]]] : []),
+    room: ['Raum', 'text', [maxlength: 100]],
+]}
+<div class="fields">
+    <div n:foreach="$inputs as $name => [$label, $type, $attributes]" class="field">
+        <label for={$name}>{$label}</label>
+        <input type={$type} id={$name} name={$name} value={$form[$name]} required disabled={$locked} n:attr="...$attributes, ...invalid($errors, $name)">
+        {include '../_error.latte', name: $name}
+    </div>
+    <div class="field">
+        <label for="bookable_from">Buchbar ab (optional)</label>
+        <input type="datetime-local" id="bookable_from" name="bookable_from" value={$form['bookable_from']} n:attr="...invalid($errors, 'bookable_from')">
+        <p class="hint">Leer: ab Beginn des Buchungszeitraums{if $window->start !== null} ({$window->start|date:'d.m.Y, H:i'} Uhr){/if}.</p>
+        {include '../_error.latte', name: 'bookable_from'}
+    </div>
+</div>
+<p n:if="$window->start === null" class="notice" data-kind="warning">Es ist noch kein Buchungszeitraum eingestellt, Eltern können nicht buchen.
+    <a href="/admin/einstellungen">Zu den Einstellungen</a></p>
+<fieldset n:if="$categories !== []" class="field" n:attr="...invalid($errors, 'categories')">
+    <legend>Klassentypen</legend>
+    <label n:foreach="$categories as $category"><input type="checkbox" name="categories[]" value={$category->id} checked={in_array($category->id, $form['categories'], true)}> {$category->name()}</label>
+    {include '../_error.latte', name: 'categories'}
+</fieldset>
