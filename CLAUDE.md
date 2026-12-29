@@ -115,6 +115,7 @@ public/                ← Inhalt dieses Ordners auf den Server kopieren
 ```
 
 - Deployment: `composer install --no-dev -o`, dann den Inhalt von `public/` kopieren. Keine Kommandozeile auf dem Server nötig.
+- Lokal nie eine `public/config.php` anlegen (würde beim Kopieren die des Servers überschreiben). Entwicklung: `docker/config.php`.
 - `config.php` gibt ein Array zurück. Unter `app/` liegen eigene Dateien nur als `.php` ohne Ausgabe bei Direktaufruf,
   weil nginx (z. B. unter Plesk) statische Dateien an `.htaccess` vorbei ausliefern kann.
 - Migrationen laufen beim ersten Aufruf nach einem Update automatisch, geschützt durch `GET_LOCK`.

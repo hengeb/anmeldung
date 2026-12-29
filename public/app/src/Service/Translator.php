@@ -72,20 +72,16 @@ final class Translator
     /** "Dienstag, 21. April 2026" */
     public function date(\DateTimeInterface $date): string
     {
-        return $this->format($date, \IntlDateFormatter::FULL, \IntlDateFormatter::NONE);
+        // Western digits also in Arabic, so that dates match other school documents.
+        $locale = $this->lang === 'en' ? 'en-GB' : $this->lang . '-u-nu-latn';
+        $formatter = new \IntlDateFormatter($locale, \IntlDateFormatter::FULL, \IntlDateFormatter::NONE, $date->getTimezone());
+
+        return (string) $formatter->format($date);
     }
 
-    /** "08:20" */
+    /** "08:20", in every language as on the signs at school */
     public function time(\DateTimeInterface $date): string
     {
-        return $this->format($date, \IntlDateFormatter::NONE, \IntlDateFormatter::SHORT);
-    }
-
-    private function format(\DateTimeInterface $date, int $dateType, int $timeType): string
-    {
-        // Western digits also in Arabic, so that times match the signs at school.
-        $locale = $this->lang === 'en' ? 'en-GB' : $this->lang . '-u-nu-latn';
-
-        return (string) new \IntlDateFormatter($locale, $dateType, $timeType, $date->getTimezone())->format($date);
+        return $date->format('H:i');
     }
 }

@@ -10,4 +10,4 @@ if (PHP_SAPI !== 'cli') {
 
 require __DIR__ . '/app/vendor/autoload.php';
 
-Anmeldung\App::fromConfigFile(__DIR__ . '/config.php')->maintenance->run();
+Anmeldung\App::fromConfigFile(getenv('ANMELDUNG_CONFIG') ?: __DIR__ . '/config.php')->maintenance->run();

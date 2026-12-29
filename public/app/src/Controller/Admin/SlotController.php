@@ -72,7 +72,7 @@ final readonly class SlotController extends Controller
             $this->flash('Wegen Überschneidung im Raum übersprungen: ' . implode(', ', $skipped) . ' Uhr.', 'warning');
         }
 
-        return Response::redirect('/admin');
+        return Response::redirect('/admin?neu=1');
     }
 
     public function bulk(Request $request): Response

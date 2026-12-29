@@ -86,9 +86,9 @@ $backLink = $previous === null
             <?php $hidden([...$selection, ...$data?->toArray() ?? []]) ?>
             <dl class="summary">
                 <?php foreach ($data?->toArray() ?? [] as $field => $value): ?>
-                    <div><dt><?= e($t("field.$field")) ?></dt><dd><?= e($value) ?></dd></div>
+                    <div><dt><?= e($t("field.$field")) ?></dt><dd><bdi<?= $field === 'phone' ? ' dir="ltr"' : '' ?>><?= e($value) ?></bdi></dd></div>
                 <?php endforeach ?>
-                <div><dt><?= e($t('field.email')) ?></dt><dd><?= e($email) ?></dd></div>
+                <div><dt><?= e($t('field.email')) ?></dt><dd><bdi><?= e($email) ?></bdi></dd></div>
             </dl>
             <p><?= e($t('book.review_hint')) ?></p>
             <p class="actions">

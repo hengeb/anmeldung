@@ -221,6 +221,16 @@
         border-radius: var(--radius);
         & > :last-child { margin-block-end: 0; }
     }
+    .nowrap { white-space: nowrap; }
+
+    details > summary {
+        cursor: pointer;
+
+        & h2 { display: inline; }
+    }
+
+    details.card[open] > summary { margin-block-end: 1rem; }
+
     .badge {
         --tone: var(--muted);
         display: inline-block;
@@ -402,6 +412,7 @@
                 border-radius: var(--radius);
             }
             & td { position: relative; min-block-size: 2rem; padding: .3rem .75rem; border: 0; }
+            & td:empty { display: none; }
             & td[data-label]:not([data-label=""]) {
                 padding-inline-start: 8.25rem;
                 &::before {

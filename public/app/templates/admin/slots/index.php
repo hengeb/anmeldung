@@ -10,6 +10,7 @@
  * @var Anmeldung\Service\Csrf $csrf
  * @var Anmeldung\Service\Translator $t
  * @var DateTimeImmutable $now
+ * @var Anmeldung\Http\Request $request
  * @var callable $render
  */
 $query = http_build_query($filter);
@@ -18,14 +19,14 @@ $names = static fn (array $ids): string => implode(', ', array_map(static fn (in
 ?>
 <h1>Termine</h1>
 
-<section class="card no-print">
-    <h2>Termine anlegen</h2>
+<details class="card no-print" <?= $errors !== [] || $days === [] || $request->str('neu') !== '' ? 'open' : '' ?>>
+    <summary><h2>Termine anlegen</h2></summary>
     <form method="post" action="/admin/termine">
         <?= $csrf->field() ?>
         <?= $render('admin/slots/_fields', ['form' => $form, 'errors' => $errors, 'categories' => $categories, 'window' => $window, 'create' => true, 'locked' => false]) ?>
         <div class="actions"><button><?= icon('plus') ?>Termine anlegen</button></div>
     </form>
-</section>
+</details>
 
 <form method="get" action="/admin" class="toolbar no-print">
     <div class="field">
@@ -73,12 +74,14 @@ $names = static fn (array $ids): string => implode(', ', array_map(static fn (in
 <?php if ($days === []): ?>
     <p>Keine Termine gefunden.</p>
 <?php else: ?>
-    <form method="post" action="/admin/termine/aktion" id="bulk" class="card no-print">
+    <form method="post" action="/admin/termine/aktion" id="bulk" class="no-print">
+        <details class="card">
+        <summary><h2>Mehrere Termine ändern oder löschen</h2></summary>
         <?= $csrf->field() ?>
         <input type="hidden" name="back" value="<?= e($query) ?>">
         <?php // Enter in a field must not trigger one of the actions by accident. ?>
         <button class="visually-hidden" tabindex="-1" aria-hidden="true" name="action" value="">Keine Aktion</button>
-        <h2>Ausgewählte Termine</h2>
+        <p class="hint">Gilt für alle Termine, die in der Liste angekreuzt sind.</p>
         <label><input type="checkbox" data-check-all="ids"> Alle angezeigten Termine auswählen</label>
         <div class="toolbar">
             <div class="field">
@@ -102,6 +105,7 @@ $names = static fn (array $ids): string => implode(', ', array_map(static fn (in
             <?php endif ?>
             <button class="button-danger" name="action" value="delete"><?= icon('trash') ?>Löschen</button>
         </div>
+        </details>
     </form>
 
     <?php foreach ($days as $slots): ?>
@@ -125,39 +129,41 @@ $names = static fn (array $ids): string => implode(', ', array_map(static fn (in
                 $label = $slot->startsAt->format('H:i') . ' Uhr, Raum ' . $slot->room;
                 $release = $window->start === null ? null : max($window->start, $slot->bookableFrom ?? $window->start);
                 [$kind, $status] = match (true) {
-                    $booking !== null => ['booked', 'gebucht'],
-                    $slot->startsAt <= $now => ['past', 'vergangen'],
-                    $release === null => ['unreleased', 'kein Buchungszeitraum'],
-                    $release > $now => ['unreleased', 'buchbar ab ' . $release->format('d.m.Y, H:i')],
-                    default => ['free', 'frei'],
+                    $booking !== null => ['success', 'gebucht'],
+                    $slot->startsAt <= $now => ['', 'vergangen'],
+                    $release === null => ['warning', 'kein Buchungszeitraum'],
+                    $release > $now => ['warning', 'buchbar ab ' . $release->format('d.m.Y, H:i')],
+                    default => ['info', 'frei'],
                 };
                 ?>
                 <tr>
                     <td data-label="Auswahl"><input type="checkbox" form="bulk" name="ids[]" value="<?= $slot->id ?>" aria-label="<?= e($label) ?> auswählen"></td>
-                    <td data-label="Uhrzeit"><?= e($slot->startsAt->format('H:i')) ?>–<?= e($slot->endsAt->format('H:i')) ?></td>
+                    <td data-label="Uhrzeit" class="nowrap"><?= e($slot->startsAt->format('H:i')) ?>–<?= e($slot->endsAt->format('H:i')) ?></td>
                     <td data-label="Raum"><?= e($slot->room) ?></td>
                     <td data-label="Klassentypen"><?= e($names($slot->categoryIds)) ?></td>
                     <td data-label="Status"><span class="badge" data-kind="<?= $kind ?>"><?= e($status) ?></span></td>
-                    <td data-label="Buchung">
-                        <?php if ($booking !== null): ?>
+                    <?php if ($booking === null): ?>
+                        <td data-label="Buchung"></td>
+                    <?php else: ?>
+                        <td data-label="Buchung">
                             <strong><?= e($booking->data->childNames) ?></strong><br>
                             <?= e($booking->data->guardianName) ?><br>
                             <?= e($booking->data->phone) ?>
                             <?php if ($booking->email !== null): ?><br><?= e($booking->email) ?><?php endif ?>
                             <?php if ($booking->categoryId !== null): ?><br><?= e($names([$booking->categoryId])) ?><?php endif ?>
                             <?php if ($booking->note !== ''): ?><br><small><?= e($booking->note) ?></small><?php endif ?>
-                        <?php endif ?>
-                    </td>
+                        </td>
+                    <?php endif ?>
                     <td data-label="Aktionen">
                         <div class="actions">
                             <?php if ($booking === null): ?>
-                                <a href="/admin/termine/<?= $slot->id ?>/buchen">Buchung anlegen</a>
+                                <a href="/admin/termine/<?= $slot->id ?>/buchen">Buchen</a>
                             <?php else: ?>
-                                <a href="/admin/buchungen/<?= $booking->id ?>">Buchung bearbeiten</a>
+                                <a href="/admin/buchungen/<?= $booking->id ?>">Angaben ändern</a>
                                 <a href="/admin/buchungen/<?= $booking->id ?>/verschieben">Verschieben</a>
                                 <a href="/admin/buchungen/<?= $booking->id ?>/absagen">Absagen</a>
                             <?php endif ?>
-                            <a href="/admin/termine/<?= $slot->id ?>"><?= icon('edit') ?>Termin bearbeiten</a>
+                            <a href="/admin/termine/<?= $slot->id ?>"><?= icon('edit') ?>Bearbeiten</a>
                             <form method="post" action="/admin/termine/aktion">
                                 <?= $csrf->field() ?>
                                 <input type="hidden" name="back" value="<?= e($query) ?>">

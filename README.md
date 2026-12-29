@@ -1,0 +1,169 @@
+# Anmeldung zur Anmeldung
+
+## 1. Was es ist
+
+Webanwendung, mit der Eltern einen Termin für das Anmeldegespräch an einer Schule buchen. Die Buchung beginnt mit einem Link, der an die E-Mail-Adresse der Eltern geschickt wird. Erst danach wird ein Termin gewählt. Die Erprobungsstufenleitung legt Termine, Klassentypen und Texte in einem Admin-Bereich an und verwaltet Buchungen dort. Die Anwendung läuft auf gewöhnlichem Webspace mit PHP und MariaDB, ohne Framework und ohne Build-Schritt.
+
+Repository: github.com/hengeb/anmeldung
+
+### Funktionen
+
+- Buchung per E-Mail-Link, ohne Konto und ohne JavaScript für Eltern.
+- Bestätigungsmail mit Tag, Uhrzeit, Raum und Verwaltungslink, Erinnerungsmail 24 Stunden vor dem Termin.
+- Eltern können ihre Buchungen einsehen und stornieren.
+- Klassentypen, die frei konfigurierbar sind und mehreren Terminen zugeordnet werden können.
+- Buchungszeitraum mit eigenen Meldungen vor, während und nach dem Zeitraum. Buchungen können pausiert werden.
+- Termine anlegen, verschieben, absagen und löschen. Absagen und Verschieben lösen eine Mail an die Eltern aus.
+- Export als CSV und druckbare Tagesliste.
+- Texte und Datenschutzhinweise je Sprache, mit einfachem Editor.
+- Sprachen: Deutsch, Englisch, Türkisch, Arabisch, Ukrainisch, Polnisch.
+
+## 2. Voraussetzungen
+
+- PHP 8.6 mit den Erweiterungen `pdo_mysql`, `intl`, `mbstring`, `dom` und `sodium`.
+- MariaDB mit InnoDB und utf8mb4.
+- Apache mit `mod_rewrite` und aktivierten `.htaccess`-Dateien, oder nginx mit eigenen Regeln (siehe Abschnitt 5).
+- Ein SMTP-Zugang zum Versand der Mails. Vorgabe ist Port 587 mit STARTTLS.
+- Eine eigene (Sub-)Domain. Die Anwendung darf nicht in einem Unterordner laufen, weil die Rewrite-Regeln von der Wurzel ausgehen.
+- Zugriff auf einen Cronjob (Befehlszeile oder URL), siehe Schritt 6 der Installation.
+- Composer auf dem Rechner, auf dem das Projekt vorbereitet wird.
+
+## 3. Installation
+
+1. Im Projektordner, in dem `composer.json` liegt, ausführen:
+
+   ```
+   composer install --no-dev -o
+   ```
+
+   Die Abhängigkeiten landen in `public/app/vendor`.
+
+2. Den Inhalt von `public/` auf den Webspace kopieren, als Dokumentenwurzel der (Sub-)Domain. Die versteckten Dateien `.htaccess` (in `public/` und in `public/app/`) gehören dazu. In Dateiprogrammen dafür versteckte Dateien anzeigen.
+
+3. `config.example.php` nach `config.php` kopieren und ausfüllen:
+   - `app_key`: mindestens 32 zufällige Zeichen, z. B. mit `openssl rand -base64 32`. Eine Änderung macht alle verschickten Links ungültig.
+   - `setup_token`: schützt die Ersteinrichtung, siehe Schritt 5.
+   - `cron_token`: nur für den Cronjob per URL. Leer bedeutet abgeschaltet.
+   - `base_url`, `timezone`, `school` (Name, Akzentfarbe, Website, Impressum), `database`, `mail`, `limits`, `trusted_proxies`.
+
+   Die Datei `config.php` wird nie überschrieben und ist nicht Teil des Pakets.
+
+4. Logo und Favicon in `public/branding/` ablegen. Die Dateinamen müssen zu `school.logo` und `school.favicon` in `config.php` passen (Vorgabe: `branding/logo.png` und `branding/favicon.ico`). Ohne Logo erscheint der Schulname.
+
+5. Im Browser `https://<Domain>/admin/setup` aufrufen und den ersten Benutzer anlegen. Die Seite funktioniert nur, solange noch kein Benutzer existiert, und nur mit `setup_token` aus `config.php`. Danach den Wert `setup_token` in `config.php` leeren.
+
+6. Cronjob alle 15 Minuten einrichten. Entweder die Befehlszeile:
+
+   ```
+   */15 * * * * php /pfad/zu/cron.php
+   ```
+
+   oder die URL, mit `cron_token` aus `config.php`:
+
+   ```
+   */15 * * * * curl -s https://<Domain>/cron/<cron_token>
+   ```
+
+   `cron.php` antwortet über den Webserver mit 404 und läuft nur auf der Befehlszeile. Der Cronjob versendet die Erinnerungen und führt die Löschfristen aus. Ohne Cronjob stoßen normale Seitenaufrufe diese Aufgaben höchstens alle 15 Minuten an. Dann ist der Zeitpunkt der Erinnerungen nicht garantiert.
+
+7. Die Datenbanktabellen legt die Anwendung über ihre Migrationen an. Die Migrationen laufen beim ersten Aufruf automatisch.
+
+8. Danach im Admin-Bereich (`/admin`) einrichten:
+   - **Einstellungen**: Klassentypen mit Namen je Sprache (z. B. Regelzweig, Bilingualzweig). Ohne Klassentypen entfällt der Schritt bei den Eltern. Bei nur einem Typ wird er übersprungen. Außerdem Buchungszeitraum, Vorlauf in Stunden (Vorgabe 2) und Löschfrist in Tagen (Vorgabe 60).
+   - **Texte**: Willkommenstext, Zusatztext der Bestätigungsmail und Datenschutzhinweise, je Sprache. Eine leere Sprache fällt auf Deutsch zurück und wird als „nicht übersetzt“ markiert.
+   - **Termine**: Datum, Startzeit, Endzeit, Dauer, Raum und Klassentypen eingeben. Der Knopf oder die Eingabetaste legt alle Termine im Zeitraum an. Pausen gibt es nicht. Zeiträume werden getrennt angelegt oder Termine danach gelöscht. Vor dem Löschen eines gebuchten Termins erscheint eine Warnung mit dem Namen.
+   - **Benutzer**: weitere Benutzer anlegen. Alle Benutzer sind Administratoren. Das Passwort braucht mindestens 12 Zeichen.
+
+## 4. Aktualisieren
+
+1. Datenbank sichern.
+2. Im Projektordner `composer install --no-dev -o` ausführen.
+3. Den neuen Inhalt von `public/` kopieren. `config.php` und `branding/` bleiben dabei erhalten. Beide liegen nicht im Paket. Prüfen, ob `config.example.php` neue Schlüssel enthält, und diese bei Bedarf in `config.php` übernehmen.
+4. Die Seite aufrufen. Die Datenbank wird über die Migrationen automatisch angepasst.
+
+## 5. nginx ohne `.htaccess`
+
+Die Datei `public/.htaccess` wirkt nur unter Apache. Unter nginx stehen die Regeln in der Serverkonfiguration. Die folgende Konfiguration sperrt `app/`, die Konfigurationsdateien und versteckte Dateien. Alles Übrige, das keine vorhandene Datei ist, geht an `index.php`. Die Werte für Domain, Dokumentenwurzel und PHP-FPM-Socket anpassen:
+
+```nginx
+server {
+    listen 443 ssl;
+    server_name anmeldung.example.org;
+    root /var/www/anmeldung;          # Inhalt von public/
+    index index.php;
+
+    location ^~ /app/ { return 403; }
+    location ~ ^/config(\.example)?\.php$ { return 403; }
+    location ~ /\. { deny all; }
+
+    location / {
+        try_files $uri $uri/ /index.php$is_args$args;
+    }
+
+    location ~ \.php$ {
+        include fastcgi_params;
+        fastcgi_param SCRIPT_FILENAME $document_root$fastcgi_script_name;
+        fastcgi_pass unix:/run/php/php-fpm.sock;
+    }
+}
+```
+
+Unter Plesk kann nginx statische Dateien an `.htaccess` vorbei ausliefern. Deshalb sind die PHP-Dateien unter `app/` so geschrieben, dass sie bei direktem Aufruf keine Ausgabe erzeugen. Die Sperre von `app/` bleibt trotzdem sinnvoll.
+
+## 6. Datenschutz
+
+Die Anwendung speichert:
+
+- **Buchungen**: Name der Erziehungsberechtigten, Telefonnummer, Name des Kindes bzw. der Kinder, optional E-Mail-Adresse (z. B. bei telefonischer Anmeldung), optional eine Notiz, Sprache, Klassentyp, Termin.
+- **Zugangslinks**: Die E-Mail-Adresse steckt verschlüsselt und signiert im Link. Vor der Buchung speichert der Server nichts über die Eltern.
+- **Admin-Benutzer**: Benutzername, Passwort-Hash, Zeitpunkt der letzten Anmeldung.
+- **Zähler für die Grenzen**: IP-Adressen und E-Mail-Adressen nur als HMAC mit Tagesdatum. Löschung nach 24 Stunden.
+
+Weitere Regeln:
+
+- Buchungen und Termine werden nach Ablauf der Löschfrist hinter dem Terminende gelöscht (Vorgabe 60 Tage).
+- Eltern bekommen keine Cookies. Der Admin-Bereich setzt ein Session-Cookie.
+- Keine externen Ressourcen, kein Tracking, keine externen Dienste. Mails gehen über den konfigurierten SMTP-Server.
+- Personenbezogene Daten werden nicht ins Log geschrieben.
+
+Dies ist keine Rechtsberatung. Die Schule muss selbst prüfen, ob die Angaben und Löschfristen zu ihrer Datenschutzerklärung passen und welche Verträge mit Hoster und Mailanbieter nötig sind.
+
+## 7. Schutz vor Massenbuchung
+
+Die Grenzen stehen im Abschnitt `limits` von `config.php`. Die Vorgaben sind:
+
+- `bookings_per_email` (4): künftige Buchungen pro normalisierter Adresse.
+- `links_per_email_and_hour` (3): Link-Mails pro Adresse und Stunde.
+- `links_per_ip_and_hour` (40): Link-Anfragen pro IP und Stunde.
+- `bookings_per_ip_and_day` (30): Buchungen pro IP und Tag.
+
+Es gibt keine Grenze pro Mail-Domain. Die Admin-Seite kann Buchungen pausieren und Buchungen in Sammelaktionen löschen. Ein Restrisiko bleibt: Wer viele echte Postfächer und viele IP-Adressen hat, kann mehrere Termine buchen.
+
+## 8. Entwicklung
+
+Die Entwicklungsumgebung läuft in Docker:
+
+```
+docker compose up -d                        # App: http://localhost:8086, Mailpit: http://localhost:8087
+docker compose exec app composer install
+docker compose exec app composer test:unit
+docker compose exec app composer test:db
+docker compose exec app composer stan
+```
+
+Die Konfiguration der Entwicklungsumgebung ist `docker/config.php`. Lege lokal keine `public/config.php` an, sie würde beim Kopieren die Datei auf dem Server überschreiben.
+
+Die Ports sind nur an 127.0.0.1 gebunden. Die Zugangsdaten in `compose.yaml` sind absichtlich trivial und nur für die Entwicklung gedacht.
+
+Der Container läuft mit der Benutzer-ID aus `UID` und `GID` (Vorgabe 1000). Wenn die eigene Benutzer-ID nicht 1000 ist, `UID` und `GID` in einer `.env`-Datei neben `compose.yaml` setzen. Sonst gehören die erzeugten Dateien einem anderen Benutzer.
+
+## 9. Weitere Sprache hinzufügen
+
+1. Eine Datei `public/app/lang/<Kürzel>.php` anlegen. Als Vorlage dient `de.php`. Alle Sprachdateien haben dieselben Schlüssel und Platzhalter.
+2. In `public/app/src/Service/Translator.php` im Array `Translator::LANGUAGES` einen Eintrag ergänzen, z. B. `'fr' => 'Français'`.
+
+Texte und Klassentypen im Admin-Bereich bekommen danach ein Feld für die neue Sprache. Arabisch wird von rechts nach links dargestellt. Die Oberfläche des Admin-Bereichs ist nur auf Deutsch.
+
+## 10. Lizenz
+
+Das Projekt steht unter der MIT-Lizenz (Datei `LICENSE`). Der Texteditor Trix 2 und einzelne Tabler-Icons, die im Repository liegen, stehen ebenfalls unter der MIT-Lizenz. Logo und Favicon der Schule gehören nicht zum Repository.

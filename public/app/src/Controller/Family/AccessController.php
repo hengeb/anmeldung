@@ -226,6 +226,8 @@ final readonly class AccessController extends Controller
         $access = $this->app->links->read($token, $this->app->now);
         if ($access !== null) {
             $this->app->preferLanguage($access->lang);
+            // Mails follow the language the family last chose.
+            $access = new Access($access->email, $this->app->translator()->lang);
         }
 
         return $access;

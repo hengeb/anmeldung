@@ -12,7 +12,7 @@ final class HtmlSanitizerTest extends TestCase
 {
     public function testKeepsWhatTheEditorOffers(): void
     {
-        $html = '<p><strong>a</strong> <em>b</em><br></p><ul><li>c</li></ul><ol><li><a href="https://example.org">d</a></li></ol>';
+        $html = '<p><strong>a</strong> <em>b</em><br>x</p><ul><li>c</li></ul><ol><li><a href="https://example.org">d</a></li></ol>';
 
         self::assertSame(str_replace('<br>', '<br />', $html), new HtmlSanitizer()->sanitize($html));
     }
@@ -45,6 +45,14 @@ final class HtmlSanitizerTest extends TestCase
     public static function empty(): array
     {
         return [[''], ['<p><br></p>'], ['<p>&nbsp; </p><ul><li></li></ul>'], ['<div><strong> </strong></div>'], ['<script>a</script>']];
+    }
+
+    public function testEmptyLinesOfTheEditorBecomeParagraphs(): void
+    {
+        self::assertSame(
+            '<p>a<br />b</p><p><strong>c</strong></p><p><strong>d</strong></p><ul><li>e</li></ul>',
+            new HtmlSanitizer()->sanitize('<div>a<br>b<br><br><strong>c<br><br>d</strong><br><br></div><ul><li>e</li></ul>'),
+        );
     }
 
     public function testDoesNotTruncateLongTexts(): void

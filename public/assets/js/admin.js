@@ -17,7 +17,6 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     const { config } = window.Trix;
-    config.blockAttributes.default.tagName = 'p';
     Object.assign(config.lang, {
         bold: 'Fett', link: 'Link', unlink: 'Entfernen', bullets: 'Aufzählung', numbers: 'Nummerierte Liste',
         undo: 'Rückgängig', redo: 'Wiederholen', urlPlaceholder: 'Adresse eingeben, z. B. https://…',
@@ -56,7 +55,8 @@ document.addEventListener('DOMContentLoaded', () => {
     input.type = 'hidden';
     input.id = 'html-value';
     input.name = textarea.name;
-    input.value = textarea.value;
+    // Trix knows no paragraphs. HtmlSanitizer turns the empty lines back into <p>.
+    input.value = textarea.value.replace(/<\/p>\s*<p>/g, '<br><br>').replace(/<(\/?)p>/g, '<$1div>');
 
     const editor = document.createElement('trix-editor');
     editor.setAttribute('input', input.id);
