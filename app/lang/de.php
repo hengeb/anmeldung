@@ -65,6 +65,10 @@ return [
     'edit.text' => 'Ihr Termin bleibt gebucht, während Sie Ihre Angaben ändern.',
     'edit.submit' => 'Speichern',
     'edit.done' => 'Ihre Angaben wurden geändert. Ihr Termin ist weiterhin gebucht.',
+    'edit.done_room' => 'Ihre Angaben wurden geändert. Ihr Termin findet jetzt in einem anderen Raum statt, die Uhrzeit bleibt gleich.',
+    'edit.category_other_room' => '{name} (in einem anderen Raum)',
+    'edit.category_impossible' => '{name} (im gebuchten Zeitfenster nicht möglich)',
+    'edit.category_taken' => 'Dieser Klassentyp ist im gebuchten Zeitfenster nicht mehr möglich. Ihre Angaben wurden noch nicht gespeichert.',
 
     'cancel.title' => 'Termin stornieren?',
     'cancel.text' => 'Der Termin wird sofort für andere Familien freigegeben.',
@@ -121,6 +125,8 @@ return [
     'mail.moved.subject' => 'Ihr Termin wurde verschoben: {date}, {time} Uhr',
     'mail.moved.text' => 'die Schule hat Ihren Termin verschoben. Ihr neuer Termin:',
     'mail.moved.old' => 'Der bisherige Termin am {date} um {time} Uhr entfällt.',
+    'mail.room.subject' => 'Neuer Raum für Ihren Termin: {date}, {time} Uhr',
+    'mail.room.text' => 'Sie haben den Klassentyp geändert. Ihr Termin findet deshalb in einem anderen Raum statt, die Uhrzeit bleibt gleich:',
     'mail.reminder.subject' => 'Erinnerung: Ihr Termin am {date}, {time} Uhr',
     'mail.reminder.text' => 'wir erinnern Sie an Ihren Termin zur Anmeldung:',
 ];

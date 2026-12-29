@@ -65,6 +65,10 @@ return [
     'edit.text' => 'Podczas zmiany danych Państwa termin pozostaje zarezerwowany.',
     'edit.submit' => 'Zapisz',
     'edit.done' => 'Dane zostały zmienione. Państwa termin jest nadal zarezerwowany.',
+    'edit.done_room' => 'Dane zostały zmienione. Państwa spotkanie odbędzie się teraz w innej sali, godzina pozostaje bez zmian.',
+    'edit.category_other_room' => '{name} (w innej sali)',
+    'edit.category_impossible' => '{name} (niemożliwe w zarezerwowanym terminie)',
+    'edit.category_taken' => 'Ten typ klasy nie jest już możliwy w zarezerwowanym terminie. Państwa dane nie zostały jeszcze zapisane.',
 
     'cancel.title' => 'Anulować termin?',
     'cancel.text' => 'Termin od razu stanie się dostępny dla innych rodzin.',
@@ -121,6 +125,8 @@ return [
     'mail.moved.subject' => 'Państwa termin został przesunięty: {date}, godz. {time}',
     'mail.moved.text' => 'szkoła przesunęła Państwa termin. Nowy termin:',
     'mail.moved.old' => 'Poprzedni termin jest nieaktualny: {date}, godz. {time}.',
+    'mail.room.subject' => 'Nowa sala dla Państwa terminu: {date}, godz. {time}',
+    'mail.room.text' => 'zmienili Państwo typ klasy. Dlatego spotkanie odbędzie się w innej sali, godzina pozostaje bez zmian:',
     'mail.reminder.subject' => 'Przypomnienie o terminie: {date}, godz. {time}',
     'mail.reminder.text' => 'przypominamy o terminie zapisu do szkoły:',
 ];

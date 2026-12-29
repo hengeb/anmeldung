@@ -77,8 +77,61 @@ final class BookingService
             return $booked;
         }
         $this->track($booked, $this->app->notifications->booked($booked));
+        $this->reportSoldOut($booked);
 
         return BookingResult::Booked;
+    }
+
+    /**
+     * Free slots in other rooms at the same time, for changing to a category the booked room is not meant for.
+     *
+     * @return list<Slot>
+     */
+    public function alternatives(Access $access, Slot $slot): array
+    {
+        return array_values(array_filter(
+            $this->app->slots->bookable($this->window($access), $this->app->now),
+            static fn (Slot $other): bool => $other->startsAt == $slot->startsAt && $other->endsAt == $slot->endsAt,
+        ));
+    }
+
+    /**
+     * By the family itself. Stays in the room if it is meant for the category, otherwise changes to another room at the same time.
+     * Only a new room causes a mail. Null if the category is not possible at this time, nothing is changed then.
+     */
+    public function changeOwn(Access $access, Slot $slot, ?int $categoryId, BookingData $data): ?Slot
+    {
+        $booking = $slot->booking;
+        if ($booking === null) {
+            return null;
+        }
+        if ($categoryId === $booking->categoryId || in_array($categoryId, $slot->categoryIds, true)) {
+            $this->app->bookings->updateData($booking->id, $categoryId, $data, $this->app->now);
+
+            return $slot;
+        }
+        foreach ($this->alternatives($access, $slot) as $other) {
+            if (!in_array($categoryId, $other->categoryIds, true)) {
+                continue;
+            }
+            $moved = $this->app->db->transaction(function () use ($booking, $other, $categoryId, $data): bool {
+                if (!$this->app->bookings->move($booking->id, $other->id, $this->app->now)) {
+                    return false;
+                }
+                $this->app->bookings->updateData($booking->id, $categoryId, $data, $this->app->now);
+
+                return true;
+            });
+            $new = $moved ? $this->app->slots->find($other->id) : null;
+            if ($new !== null) {
+                $this->track($new, $this->app->notifications->roomChanged($new));
+                $this->reportSoldOut($new);
+
+                return $new;
+            }
+        }
+
+        return null;
     }
 
     /** By the family itself: only own, not yet started appointments. No mail. */
@@ -103,6 +156,7 @@ final class BookingService
         $slot = $this->app->slots->find($slotId);
         if ($slot !== null) {
             $this->track($slot, $this->app->notifications->booked($slot));
+            $this->reportSoldOut($slot);
         }
 
         return true;
@@ -136,6 +190,7 @@ final class BookingService
         $slot = $this->app->slots->find($newSlotId);
         if ($slot !== null) {
             $this->track($slot, $this->app->notifications->moved($old, $slot, $message));
+            $this->reportSoldOut($slot);
         }
 
         return true;
@@ -155,6 +210,37 @@ final class BookingService
         }
 
         return $cancelled;
+    }
+
+    /** Tells all admins if this booking took the last slot of a category. At most once per hour and category. */
+    private function reportSoldOut(Slot $slot): void
+    {
+        $this->app->afterResponse(function () use ($slot): void {
+            $now = $this->app->now;
+            $settings = $this->app->settings->bookingWindow();
+            if ($slot->startsAt <= $now->modify("+$settings->leadHours hours") || $slot->bookableFrom > $now) {
+                return; // Families could not have booked it, so it was not the last one for them.
+            }
+            // Counts what is free, no matter whether booking is open or paused right now.
+            $window = new BookingWindow(new \DateTimeImmutable('2000-01-01'), $settings->end > $now ? $settings->end : null, leadHours: $settings->leadHours);
+            $categories = $this->app->categories->all();
+            $soldOut = [];
+            foreach ($categories === [] ? [null] : $slot->categoryIds as $id) {
+                if ($this->app->slots->bookable($window, $now, $id) === []
+                    && $this->app->limiter->hit('sold-out', (string) $id, 1, 3600, $now)
+                ) {
+                    $soldOut[] = [
+                        'name' => $id === null ? null : $categories[$id]->name(),
+                        'nextRelease' => $this->app->slots->nextRelease($window, $now, $id),
+                    ];
+                }
+            }
+            if ($soldOut !== []) {
+                foreach ($this->app->users->all() as $user) {
+                    $this->app->notifications->soldOut($user, $soldOut);
+                }
+            }
+        });
     }
 
     private function track(Slot $slot, bool $sent): void

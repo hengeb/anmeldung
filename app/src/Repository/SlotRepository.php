@@ -49,14 +49,23 @@ final readonly class SlotRepository
         );
     }
 
-    /** When further free slots are released, for "Weitere Termine ab …". */
-    public function nextRelease(BookingWindow $window, \DateTimeImmutable $now): ?\DateTimeImmutable
+    /** When further free slots are released, for "Weitere Termine ab …". With $categoryId null: for any category. */
+    public function nextRelease(BookingWindow $window, \DateTimeImmutable $now, ?int $categoryId = null): ?\DateTimeImmutable
     {
         return Database::date($this->db->value(
             'SELECT MIN(s.bookable_from) FROM slots s LEFT JOIN bookings b ON b.slot_id = s.id WHERE '
                 . self::AVAILABLE . ' AND s.bookable_from > ? AND s.bookable_from < ?',
-            [$now, null, null, $now, $window->end ?? new \DateTimeImmutable('9999-12-31')],
+            [$now, $categoryId, $categoryId, $now, $window->end ?? new \DateTimeImmutable('9999-12-31')],
         ));
+    }
+
+    /** @return list<int> categories that have upcoming slots, free or not */
+    public function offeredCategoryIds(\DateTimeImmutable $now): array
+    {
+        return array_map(intval(...), array_column($this->db->all(
+            'SELECT DISTINCT o.category_id FROM slot_categories o JOIN slots s ON s.id = o.slot_id WHERE s.starts_at > ?',
+            [$now],
+        ), 'category_id'));
     }
 
     public function find(int $id): ?Slot

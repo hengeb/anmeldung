@@ -44,6 +44,7 @@ final readonly class AccessController extends Controller
             'booked' => $request->str('booked') === '1' && $slots !== [],
             'cancelled' => $request->str('cancelled') === '1',
             'changed' => $request->str('changed') === '1',
+            'roomChanged' => $request->str('changed') === '2',
         ]);
     }
 
@@ -70,10 +71,10 @@ final readonly class AccessController extends Controller
         $slot = $this->ownSlot($access, $id);
         assert($slot->booking !== null);
 
-        return $this->editPage($token, $slot, $slot->booking->data, $slot->booking->categoryId);
+        return $this->editPage($access, $token, $slot, $slot->booking->data, $slot->booking->categoryId);
     }
 
-    /** Corrects the details. The slot stays booked all the time. */
+    /** Corrects the details. The time stays booked, the room may change with the class type. */
     public function update(Request $request, string $token, int $id): Response
     {
         $access = $this->access($token);
@@ -83,14 +84,17 @@ final readonly class AccessController extends Controller
         $slot = $this->ownSlot($access, $id);
         $data = BookingData::fromRequest($request);
         $chosen = $request->int('category');
-        $categoryId = isset($this->categoriesOf($slot)[$chosen ?? 0]) ? $chosen : $slot->booking?->categoryId;
+        $categoryId = isset($this->app->categories->all()[$chosen ?? 0]) ? $chosen : $slot->booking?->categoryId;
         $errors = $data->errors();
         if ($errors !== []) {
-            return $this->editPage($token, $slot, $data, $categoryId, $errors);
+            return $this->editPage($access, $token, $slot, $data, $categoryId, $errors);
         }
-        $this->app->bookings->updateData($id, $categoryId, $data, $this->app->now);
+        $changed = $this->app->booking->changeOwn($access, $slot, $categoryId, $data);
+        if ($changed === null) {
+            return $this->editPage($access, $token, $slot, $data, $slot->booking?->categoryId, ['category' => 'edit.category_taken']);
+        }
 
-        return $this->backToOverview($request, $token, ['changed' => 1]);
+        return $this->backToOverview($request, $token, ['changed' => $changed->id === $slot->id ? 1 : 2]);
     }
 
     public function confirmCancel(Request $request, string $token, int $id): Response
@@ -206,7 +210,10 @@ final readonly class AccessController extends Controller
 
         $summary = ['slot' => $slot, 'category' => $categories[$categoryId ?? 0] ?? null, 'email' => $access->email];
         $action = $request->str('action');
-        if ($data === null || $action === 'edit') {
+        if ($data === null) {
+            return $view('details', [...$summary, 'data' => $this->knownData($access)]);
+        }
+        if ($action === 'edit') {
             return $view('details', $summary);
         }
         $errors = $data->errors();
@@ -232,6 +239,19 @@ final readonly class AccessController extends Controller
                 $access,
             ),
         };
+    }
+
+    /** For another child: name and phone from the latest booking of this family. */
+    private function knownData(Access $access): ?BookingData
+    {
+        $latest = null;
+        foreach ($this->upcoming($access) as $slot) {
+            if ($slot->booking !== null && $slot->booking->id > ($latest->id ?? 0)) {
+                $latest = $slot->booking;
+            }
+        }
+
+        return $latest === null ? null : new BookingData($latest->data->guardianName, $latest->data->phone, '');
     }
 
     /** @return array<string, mixed> what family/phase needs besides the phase */
@@ -264,25 +284,44 @@ final readonly class AccessController extends Controller
     }
 
     /** @param array<string, string> $errors */
-    private function editPage(string $token, Slot $slot, BookingData $data, ?int $categoryId, array $errors = []): Response
+    private function editPage(Access $access, string $token, Slot $slot, BookingData $data, ?int $categoryId, array $errors = []): Response
     {
         return $this->page('family/edit', $this->app->translator()('book.change'), [
             'token' => $token,
             'slot' => $slot,
             'data' => $data,
             'errors' => $errors,
-            'categories' => $this->categoriesOf($slot),
+            'options' => $this->categoryOptions($access, $slot),
             'categoryId' => $categoryId,
         ], $errors === [] ? 200 : 422);
     }
 
-    /** @return array<int, Category> the class types this slot is meant for, and the one booked */
-    private function categoriesOf(Slot $slot): array
+    /**
+     * The booked class type and all others that are offered at all, even if they are not possible at this time.
+     *
+     * @return array<int, array{name: string, state: 'here'|'other_room'|'impossible'}>
+     */
+    private function categoryOptions(Access $access, Slot $slot): array
     {
-        return array_filter(
-            $this->app->categories->all(),
-            static fn (int $id): bool => in_array($id, $slot->categoryIds, true) || $id === $slot->booking?->categoryId,
-            ARRAY_FILTER_USE_KEY,
+        $here = [...$slot->categoryIds, $slot->booking?->categoryId];
+        $elsewhere = array_merge(...array_column($this->app->booking->alternatives($access, $slot), 'categoryIds'));
+        $offered = $this->app->slots->offeredCategoryIds($this->app->now);
+        $lang = $this->app->translator()->lang;
+
+        return array_map(
+            static fn (Category $category): array => [
+                'name' => $category->name($lang),
+                'state' => match (true) {
+                    in_array($category->id, $here, true) => 'here',
+                    in_array($category->id, $elsewhere, true) => 'other_room',
+                    default => 'impossible',
+                },
+            ],
+            array_filter(
+                $this->app->categories->all(),
+                static fn (int $id): bool => in_array($id, $here, true) || in_array($id, $offered, true),
+                ARRAY_FILTER_USE_KEY,
+            ),
         );
     }
 

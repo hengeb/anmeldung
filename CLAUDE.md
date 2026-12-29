@@ -54,9 +54,14 @@ Einzelheiten:
 - Ist der Termin inzwischen vergeben: zurück zur Terminwahl mit Hinweis, eingegebene Daten bleiben erhalten.
 - Pflichtfelder: Name Erziehungsberechtigte/r, Telefon, Name des Kindes/der Kinder. E-Mail kommt aus dem Token.
   Weitere Felder kommen voraussichtlich später dazu, daher alle Feldregeln an einer Stelle (`Domain\BookingData`).
-- Eltern ändern ihre Angaben und den Klassentyp (soweit der Termin mehrere erlaubt) bis zum Terminbeginn selbst
-  (`/t/{token}/aendern/{id}`). Der Termin bleibt dabei gebucht, es geht keine Mail raus, die Notiz der Schule bleibt unberührt.
-- Geschwister werden getrennt gebucht, deshalb mehrere Buchungen pro Adresse.
+- Eltern ändern ihre Angaben und den Klassentyp bis zum Terminbeginn selbst (`/t/{token}/aendern/{id}`). Der Termin bleibt dabei gebucht,
+  es geht keine Mail raus, die Notiz der Schule bleibt unberührt. Erlaubt der gebuchte Termin den Klassentyp nicht, wechselt die Buchung in einen
+  anderen Raum zur selben Zeit, wenn dort ein für Eltern buchbarer Termin frei ist. Dann geht eine Mail mit dem neuen Raum raus.
+  Klassentypen, für die es Termine gibt, die aber im gebuchten Zeitfenster nicht möglich sind, stehen deaktiviert mit Erläuterung in der Auswahl.
+- Belegt eine Buchung den letzten für Eltern freien Termin eines Klassentyps, bekommen alle Benutzer der Verwaltung eine Mail
+  (`BookingService::reportSoldOut`, nach der Antwort, höchstens einmal pro Stunde und Klassentyp).
+- Geschwister werden getrennt gebucht, deshalb mehrere Buchungen pro Adresse. Name und Telefon sind aus der letzten Buchung vorausgefüllt,
+  solange deren Termin noch bevorsteht.
 
 ## 4. Schutz vor Massenbuchung
 

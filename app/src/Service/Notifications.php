@@ -42,6 +42,31 @@ final readonly class Notifications
         ]);
     }
 
+    /**
+     * To the school: no free slots are left.
+     *
+     * @param list<array{name: string|null, nextRelease: \DateTimeImmutable|null}> $soldOut by category, name null if there are none
+     */
+    public function soldOut(User $user, array $soldOut): bool
+    {
+        $t = $this->app->viewFor('de')->translator;
+        $names = array_filter(array_column($soldOut, 'name'), is_string(...));
+        $intro = array_map(static fn (array $item): string => ($item['name'] === null
+                ? 'gerade wurde der letzte freie Termin gebucht.'
+                : "gerade wurde der letzte freie Termin für den Klassentyp „{$item['name']}“ gebucht.")
+            . ($item['nextRelease'] === null
+                ? ' Termine mit späterer Freischaltung gibt es nicht.'
+                : ' Weitere Termine werden ab ' . $item['nextRelease']->format('d.m.Y, H:i') . ' Uhr freigeschaltet.'), $soldOut);
+
+        return $this->send(new Access($user->email, 'de'), 'Alle Termine belegt' . ($names === [] ? '' : ': ' . implode(', ', $names)), [
+            'greeting' => $t('mail.greeting'),
+            'intro' => $intro,
+            'button' => 'Zur Terminübersicht',
+            'link' => $this->app->config->baseUrl . '/admin',
+            'outro' => ['Wenn Sie weitere Termine anbieten möchten, können Sie sie dort anlegen.'],
+        ]);
+    }
+
     public function booked(Slot $slot): bool
     {
         $extra = $slot->booking === null ? '' : $this->app->texts->html('confirmation', $slot->booking->lang);
@@ -59,6 +84,12 @@ final readonly class Notifications
     public function moved(Slot $old, Slot $slot, string $message = ''): bool
     {
         return $this->appointment($slot, 'moved', $slot->endsAt, message: $message, old: $old);
+    }
+
+    /** The family chose another class type, which is offered in another room at the same time. */
+    public function roomChanged(Slot $slot): bool
+    {
+        return $this->appointment($slot, 'room', $slot->endsAt);
     }
 
     public function reminder(Slot $slot): bool

@@ -15,6 +15,7 @@
  * @var bool $booked
  * @var bool $cancelled
  * @var bool $changed
+ * @var bool $roomChanged
  * @var DateTimeImmutable $now
  */
 use Anmeldung\Domain\BookingPhase;
@@ -28,6 +29,7 @@ use Anmeldung\Domain\BookingPhase;
 <?php endif ?>
 <?php if ($cancelled): ?><div class="notice" data-kind="success" role="status"><p><?= e($t('cancel.done')) ?></p></div><?php endif ?>
 <?php if ($changed): ?><div class="notice" data-kind="success" role="status"><p><?= e($t('edit.done')) ?></p></div><?php endif ?>
+<?php if ($roomChanged): ?><div class="notice" data-kind="warning" role="status"><p><?= e($t('edit.done_room')) ?></p></div><?php endif ?>
 <h1><?= e($t('overview.title')) ?></h1>
 <?php if ($slots === []): ?><p><?= e($t('overview.none', ['email' => $email])) ?></p><?php endif ?>
 <?php foreach ($slots as $slot): ?>

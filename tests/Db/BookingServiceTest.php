@@ -110,6 +110,58 @@ final class BookingServiceTest extends DbTestCase
         self::assertSame([], $this->mailer->sent);
     }
 
+    public function testAdminsHearAboutTheLastSlotOfACategory(): void
+    {
+        $this->openBooking();
+        foreach (['x@example.org', 'y@example.org'] as $admin) {
+            $this->app->users->insert($admin, $this->app->now);
+        }
+        [$a, $b] = array_map(fn (string $name): int => $this->app->categories->insert(['de' => $name]), ['Regel', 'Bili']);
+        $first = $this->slot(self::START, '1', [$a, $b]);
+        $this->slot(self::START, '2', [$a]);
+        $this->slot('2027-02-02 08:00', '1', [$a], bookableFrom: '2027-01-20 08:00');
+
+        self::assertSame(BookingResult::Booked, $this->book('a@example.org', $a));
+        // One of the two rooms was taken, find out which one.
+        $both = $this->app->slots->find($first)?->booking !== null;
+        self::assertSame($both ? ['Alle Termine belegt: Bili'] : [], $this->reports());
+        self::assertSame(BookingResult::Booked, $this->book('b@example.org', $a));
+        $reports = $this->reports();
+        self::assertSame([$both ? 'Alle Termine belegt: Regel' : 'Alle Termine belegt: Regel, Bili'], $reports);
+        $texts = array_map(static fn ($mail): string => $mail->text, $this->mailer->sent);
+        self::assertStringContainsString('ab 20.01.2027, 08:00 Uhr freigeschaltet', implode($texts));
+
+        // Free again and taken again within the hour: no second mail. Later there is one.
+        $id = $this->app->slots->find($first)?->booking->id ?? 0;
+        $this->app->booking->cancel($id);
+        $this->book('c@example.org', $a);
+        self::assertSame([], $this->reports());
+        $this->at('2027-01-10 14:00');
+        $this->app->booking->cancel($this->app->slots->find($first)?->booking->id ?? 0);
+        $this->book('d@example.org', $a);
+        self::assertSame(['Alle Termine belegt: Regel, Bili'], $this->reports());
+
+        // By hand and not yet released: it was not available to families, so it was not the last one either.
+        $this->app->booking->bookManually($this->slot('2027-02-03 08:00', '9', [$b], '2027-01-20'), $b, new BookingData('Kim', '0208 1', 'Alex'), null, 'de', '');
+        self::assertSame([], $this->reports());
+    }
+
+    /** @return list<string> subjects of new mails to the admins, checked to have reached both */
+    private function reports(): array
+    {
+        $before = count($this->mailer->sent);
+        $this->app->runDeferred();
+        $new = array_slice($this->mailer->sent, $before);
+        $by = static fn (string $to): array => array_values(array_map(
+            static fn ($mail): string => $mail->subject,
+            array_filter($new, static fn ($mail): bool => $mail->to === $to),
+        ));
+        self::assertSame($by('x@example.org'), $by('y@example.org'));
+        self::assertCount(count($new), [...$by('x@example.org'), ...$by('y@example.org')]);
+
+        return $by('x@example.org');
+    }
+
     private function book(string $email, ?int $categoryId = null): BookingResult
     {
         return $this->app->booking->book(

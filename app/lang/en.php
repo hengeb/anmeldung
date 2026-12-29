@@ -65,6 +65,10 @@ return [
     'edit.text' => 'Your appointment stays booked while you change your details.',
     'edit.submit' => 'Save',
     'edit.done' => 'Your details have been changed. Your appointment is still booked.',
+    'edit.done_room' => 'Your details have been changed. Your appointment is now in a different room, the time stays the same.',
+    'edit.category_other_room' => '{name} (in a different room)',
+    'edit.category_impossible' => '{name} (not possible in the booked time slot)',
+    'edit.category_taken' => 'This class type is no longer possible in the booked time slot. Your details have not been saved yet.',
 
     'cancel.title' => 'Cancel this appointment?',
     'cancel.text' => 'The appointment will be offered to other families straight away.',
@@ -121,6 +125,8 @@ return [
     'mail.moved.subject' => 'Your appointment has been moved: {date}, {time}',
     'mail.moved.text' => 'The school has moved your appointment. Your new appointment:',
     'mail.moved.old' => 'Your previous appointment on {date} at {time} will not take place.',
+    'mail.room.subject' => 'New room for your appointment: {date}, {time}',
+    'mail.room.text' => 'You have changed the class type. Your appointment is therefore in a different room, the time stays the same:',
     'mail.reminder.subject' => 'Reminder: your appointment on {date}, {time}',
     'mail.reminder.text' => 'This is a reminder of your enrolment appointment:',
 ];

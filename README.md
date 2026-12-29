@@ -14,6 +14,7 @@ Repository: github.com/hengeb/anmeldung
 - Klassentypen, die frei konfigurierbar sind und mehreren Terminen zugeordnet werden können.
 - Buchungszeitraum mit eigenen Meldungen vor, während und nach dem Zeitraum. Buchungen können pausiert werden.
 - Termine anlegen, verschieben, absagen und löschen. Absagen und Verschieben lösen eine Mail an die Eltern aus.
+- Mail an die Verwaltung, sobald der letzte freie Termin eines Klassentyps gebucht wurde.
 - Export als CSV und druckbare Tagesliste.
 - Texte und Datenschutzhinweise je Sprache, mit einfachem Editor.
 - Sprachen: Deutsch, Englisch, Türkisch, Arabisch, Ukrainisch, Polnisch.

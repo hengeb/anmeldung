@@ -233,9 +233,13 @@ final class FamilyPagesTest extends DbTestCase
         self::assertStringContainsString('value="Alexa Muster"', $failed->body);
         self::assertSame('Alex Muster', $this->app->slots->find($slot)?->booking?->data->childNames);
 
-        // Works although booking is not possible at the moment. Type C is not offered at this time.
-        $this->post("$path/aendern/$own", $change + ['category' => (string) $c]);
-        self::assertSame($a, $this->app->slots->find($slot)->booking->categoryId);
+        // Works although booking is not possible at the moment. Type C is not offered at all, then only at another time.
+        self::assertStringNotContainsString('<option value="' . $c . '"', $this->get("$path/aendern/$own")->body);
+        $this->slot('2027-02-01 10:00', categoryIds: [$c]);
+        self::assertStringContainsString('disabled>C (im gebuchten Zeitfenster nicht möglich)</option>', $this->get("$path/aendern/$own")->body);
+        self::assertSame(422, $this->post("$path/aendern/$own", $change + ['category' => (string) $c])->status);
+        $unchanged = $this->app->slots->find($slot)?->booking;
+        self::assertSame([$a, 'Alex Muster'], [$unchanged?->categoryId, $unchanged?->data->childNames]);
         $done = $this->post("$path/aendern/$own", $change + ['category' => (string) $b]);
         self::assertSame("$path?changed=1", $done->headers['Location'] ?? '');
         $booking = $this->app->slots->find($slot)?->booking;
@@ -251,6 +255,56 @@ final class FamilyPagesTest extends DbTestCase
         $response = $this->app->handle(new Request('POST', "$path/stornieren/$id", ['lang' => 'en']));
 
         self::assertSame("$path?cancelled=1&lang=en", $response->headers['Location'] ?? '');
+    }
+
+    public function testNextBookingKnowsNameAndPhone(): void
+    {
+        $this->openBooking();
+        $this->slot('2027-02-01 08:00');
+        $path = $this->path() . '/buchen';
+        $this->booking($this->slot('2027-02-01 10:00'), 'fremd@example.org');
+        self::assertStringNotContainsString('Kim Muster', $this->get($path, self::SELECTION)->body);
+
+        $this->booking($this->slot('2027-02-01 09:00'));
+        $page = $this->get($path, self::SELECTION)->body;
+        self::assertStringContainsString('value="Kim Muster"', $page);
+        self::assertStringContainsString('value="0208 123456"', $page);
+        self::assertStringNotContainsString('Alex Muster', $page);
+
+        // What was typed in wins, even if it is empty.
+        $back = $this->post($path, self::SELECTION + ['guardian_name' => '', 'phone' => '0208 999999', 'child_names' => 'Toni', 'action' => 'edit'])->body;
+        self::assertStringNotContainsString('Kim Muster', $back);
+        self::assertStringContainsString('value="0208 999999"', $back);
+    }
+
+    public function testChangingTheCategoryMayChangeTheRoom(): void
+    {
+        [$a, $b] = array_map(fn (string $name): int => $this->app->categories->insert(['de' => $name]), ['A', 'B']);
+        $old = $this->slot(room: '106', categoryIds: [$a]);
+        $new = $this->slot(room: '107', categoryIds: [$b]);
+        $id = $this->booking($old, categoryId: $a);
+        $path = $this->path() . "/aendern/$id";
+        $change = ['category' => (string) $b, 'child_names' => 'Alexa Muster'] + self::DATA;
+
+        // The other room follows the rules for new bookings.
+        self::assertStringContainsString('disabled>B (im gebuchten', $this->get($path)->body);
+        self::assertSame(422, $this->post($path, $change)->status);
+
+        $this->openBooking();
+        self::assertStringContainsString('>B (in einem anderen Raum)</option>', $this->get($path)->body);
+        self::assertStringEndsWith('?changed=2', $this->post($path, $change)->headers['Location'] ?? '');
+        self::assertNull($this->app->slots->find($old)?->booking);
+        $booking = $this->app->slots->find($new)?->booking;
+        self::assertSame([$id, $b, 'Alexa Muster'], [$booking?->id, $booking?->categoryId, $booking?->data->childNames]);
+        self::assertCount(1, $this->mailer->sent);
+        self::assertStringContainsString('Neuer Raum', $this->mailer->sent[0]->subject);
+        self::assertStringContainsString('107', $this->mailer->sent[0]->text);
+
+        // Taken by somebody else: nothing changes.
+        $this->booking($old, 'fremd@example.org', $a);
+        self::assertSame(422, $this->post($path, ['category' => (string) $a] + $change)->status);
+        self::assertSame($b, $this->app->slots->find($new)?->booking?->categoryId);
+        self::assertCount(1, $this->mailer->sent);
     }
 
     /** The same path on every call within a test. */

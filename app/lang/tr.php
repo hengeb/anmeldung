@@ -65,6 +65,10 @@ return [
     'edit.text' => 'Bilgilerinizi değiştirirken randevunuz geçerli kalır.',
     'edit.submit' => 'Kaydet',
     'edit.done' => 'Bilgileriniz değiştirildi. Randevunuz geçerliliğini koruyor.',
+    'edit.done_room' => 'Bilgileriniz değiştirildi. Randevunuz artık başka bir odada, saati aynı kalıyor.',
+    'edit.category_other_room' => '{name} (başka bir odada)',
+    'edit.category_impossible' => '{name} (seçilen saatte mümkün değil)',
+    'edit.category_taken' => 'Bu sınıf türü seçilen saatte artık mümkün değil. Bilgileriniz henüz kaydedilmedi.',
 
     'cancel.title' => 'Randevu iptal edilsin mi?',
     'cancel.text' => 'Randevu hemen diğer ailelere açılacak.',
@@ -121,6 +125,8 @@ return [
     'mail.moved.subject' => 'Randevunuzun zamanı değişti: {date}, saat {time}',
     'mail.moved.text' => 'Okul randevunuzun zamanını değiştirdi. Yeni randevunuz:',
     'mail.moved.old' => 'İptal olan eski randevu: {date}, saat {time}.',
+    'mail.room.subject' => 'Randevunuz için yeni oda: {date}, saat {time}',
+    'mail.room.text' => 'Sınıf türünü değiştirdiniz. Bu nedenle randevunuz başka bir odada, saati aynı kalıyor:',
     'mail.reminder.subject' => 'Hatırlatma: randevunuz {date}, saat {time}',
     'mail.reminder.text' => 'Okul kaydı randevunuzu hatırlatmak isteriz:',
 ];
