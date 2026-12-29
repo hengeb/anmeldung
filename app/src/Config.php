@@ -71,6 +71,6 @@ final readonly class Config
     {
         $path = $this->school[$key] ?? '';
 
-        return $path !== '' && is_file("$this->rootDir/$path") ? "/$path" : null;
+        return $path !== '' && is_file("$this->rootDir/public/$path") ? "/$path" : null;
     }
 }

@@ -119,7 +119,7 @@ abstract class DbTestCase extends TestCase
         $root->exec("CREATE DATABASE `{$config->database['name']}` CHARACTER SET utf8mb4");
 
         $database = Database::connect($config);
-        new Migrator($database, __DIR__ . '/../public/app/migrations')->migrate();
+        new Migrator($database, __DIR__ . '/../app/migrations')->migrate();
 
         return $database;
     }

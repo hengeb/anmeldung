@@ -39,14 +39,6 @@ final class CoreTest extends TestCase
         self::assertNull(new LinkToken(new Crypto(str_repeat('x', 32)), '')->read($token, $now));
     }
 
-    /** On the server the folder is not called "public". */
-    public function testComposerDoesNotKnowTheFolderName(): void
-    {
-        foreach (glob(__DIR__ . '/../../public/app/vendor/composer/autoload_*.php') ?: [] as $file) {
-            self::assertStringNotContainsString('public/app', (string) file_get_contents($file), basename($file));
-        }
-    }
-
     public function testRouter(): void
     {
         self::assertSame([AccessController::class, 'confirmCancel', ['token' => 'aB-_9', 'id' => 7]], Router::match('GET', '/t/aB-_9/stornieren/7'));

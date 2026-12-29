@@ -8,6 +8,6 @@ if (PHP_SAPI !== 'cli') {
     exit;
 }
 
-require __DIR__ . '/app/autoload.php';
+require __DIR__ . '/vendor/autoload.php';
 
 Anmeldung\App::fromConfigFile(getenv('ANMELDUNG_CONFIG') ?: __DIR__ . '/config.php')->maintenance->run();

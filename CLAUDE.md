@@ -108,31 +108,29 @@ Restrisiko: Wer viele echte Postfächer bei großen Anbietern und viele IPs besi
 ## 6. Verzeichnisse und Deployment
 
 ```
-composer.json          vendor-dir = public/app/vendor
-compose.yaml           Entwicklung: PHP 8.6 + Apache, MariaDB, Mailpit
-docker/  tests/  README.md
-public/                ← Inhalt dieses Ordners auf den Server kopieren
+public/                ← Dokumentenstamm der Domain, als einziger Ordner aus dem Web erreichbar
   index.php            Front-Controller
   .htaccess            Rewrite auf index.php, Security-Header für statische Dateien
   branding/            logo.*, favicon.* (Inhalt in .gitignore)
-  cron.php             nur Kommandozeile: Erinnerungen und Aufräumen
-  config.example.php   Vorlage. config.php ist in .gitignore und wird nie überschrieben
   assets/              css/, js/, icons/, trix/, img/
-  app/
-    .htaccess          Require all denied
-    autoload.php       lädt vendor/, helpers.php und die Klassen aus src/. Nicht über Composer, weil der den Ordnernamen
-                       „public“ fest eintragen würde, der auf dem Server anders heißt
-    src/               PSR-4 Anmeldung\
-    templates/         *.php
-    lang/              de.php en.php tr.php ar.php uk.php pl.php
-    migrations/        001_init.php … (geben SQL-Anweisungen als Array zurück)
-    vendor/            Composer, in .gitignore
+app/
+  .htaccess            Require all denied (falls der Dokumentenstamm falsch eingestellt ist)
+  src/                 PSR-4 Anmeldung\
+  templates/           *.php
+  lang/                de.php en.php tr.php ar.php uk.php pl.php
+  migrations/          001_init.php … (geben SQL-Anweisungen als Array zurück)
+vendor/                Composer, in .gitignore
+composer.json  composer.lock
+config.example.php     Vorlage. config.php ist in .gitignore und wird nie überschrieben
+cron.php               nur Kommandozeile: Erinnerungen und Aufräumen
+compose.yaml           Entwicklung: PHP 8.6 + Apache, MariaDB, Mailpit
+docker/  tests/  README.md   nicht für den Server nötig
 ```
 
-- Deployment: `composer install --no-dev -o`, dann den Inhalt von `public/` kopieren. Keine Kommandozeile auf dem Server nötig.
-- Lokal nie eine `public/config.php` anlegen (würde beim Kopieren die des Servers überschreiben). Entwicklung: `docker/config.php`.
-- `config.php` gibt ein Array zurück. Unter `app/` liegen eigene Dateien nur als `.php` ohne Ausgabe bei Direktaufruf,
-  weil nginx (z. B. unter Plesk) statische Dateien an `.htaccess` vorbei ausliefern kann.
+- Deployment: `app/`, `public/`, `composer.*`, `config.example.php` und `cron.php` auf den Server kopieren, dort Composer in Plesk
+  ausführen (ohne Entwicklungspakete). Dokumentenstamm der Domain ist `public/`. Keine Kommandozeile auf dem Server nötig.
+- Lokal nie eine `config.php` anlegen (würde beim Kopieren die des Servers überschreiben). Entwicklung: `docker/config.php`.
+- `config.php` gibt ein Array zurück.
 - Migrationen laufen beim ersten Aufruf nach einem Update automatisch, geschützt durch `GET_LOCK`.
 - Regelmäßige Aufgaben (`Service\Maintenance`: Erinnerungen, Löschfristen, alte Zähler): Cronjob alle 15 Minuten über
   `php cron.php` oder `GET /cron/{cron_token}`. Ohne Cronjob stoßen normale Aufrufe sie höchstens alle 15 Minuten an, dann

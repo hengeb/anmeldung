@@ -26,19 +26,22 @@ Repository: github.com/hengeb/anmeldung
 - Ein SMTP-Zugang zum Versand der Mails. Vorgabe ist Port 587 mit STARTTLS.
 - Eine eigene (Sub-)Domain. Die Anwendung darf nicht in einem Unterordner laufen, weil die Rewrite-Regeln von der Wurzel ausgehen.
 - Zugriff auf einen Cronjob (Befehlszeile oder URL), siehe Schritt 6 der Installation.
-- Composer auf dem Rechner, auf dem das Projekt vorbereitet wird.
+- Composer auf dem Server (z. B. über Plesk) oder auf dem eigenen Rechner.
+- Der Dokumentenstamm der Domain muss sich auf einen Unterordner einstellen lassen.
 
 ## 3. Installation
 
-1. Im Projektordner, in dem `composer.json` liegt, ausführen:
+1. In den Ordner der (Sub-)Domain auf dem Webspace kopieren: `app/`, `public/`, `composer.json`, `composer.lock`, `config.example.php` und `cron.php`. Die versteckten Dateien `.htaccess` (in `app/` und in `public/`) gehören dazu. In Dateiprogrammen dafür versteckte Dateien anzeigen. `docker/`, `tests/` und die übrigen Dateien braucht der Server nicht.
+
+   Dann den **Dokumentenstamm** der Domain auf den Unterordner `public` stellen (Plesk: „Hosting-Einstellungen“). Nur dieser Ordner darf aus dem Web erreichbar sein. Der Ordner muss `public` heißen.
+
+2. Die Abhängigkeiten installieren, ohne Entwicklungspakete. Sie landen im Ordner `vendor`. Entweder mit der Composer-Funktion des Hosters (z. B. in Plesk, mit PHP 8.6) oder auf der Befehlszeile:
 
    ```
    composer install --no-dev -o
    ```
 
-   Die Abhängigkeiten landen in `public/app/vendor`.
-
-2. Den Inhalt von `public/` auf den Webspace kopieren, als Dokumentenwurzel der (Sub-)Domain. Die versteckten Dateien `.htaccess` (in `public/` und in `public/app/`) gehören dazu. In Dateiprogrammen dafür versteckte Dateien anzeigen.
+   Steht auf dem Server kein Composer zur Verfügung, den Befehl auf dem eigenen Rechner ausführen und den Ordner `vendor` mitkopieren.
 
 3. `config.example.php` nach `config.php` kopieren und ausfüllen:
    - `app_key`: mindestens 32 zufällige Zeichen, z. B. mit `openssl rand -hex 32`. Eine Änderung macht alle verschickten Links ungültig.
@@ -46,7 +49,7 @@ Repository: github.com/hengeb/anmeldung
    - `cron_token`: nur für den Cronjob per URL, z. B. ebenfalls mit `openssl rand -hex 32`. Leer bedeutet abgeschaltet.
    - `base_url`, `timezone`, `school` (Name, Akzentfarbe, Website, Impressum), `database`, `mail`, `limits`, `trusted_proxies`.
 
-   Die Datei `config.php` wird nie überschrieben und ist nicht Teil des Pakets.
+   Die Datei `config.php` wird bei Updates nie überschrieben und ist nicht Teil des Repositorys.
 
 4. Logo und Favicon in `public/branding/` ablegen. Die Dateinamen müssen zu `school.logo` und `school.favicon` in `config.php` passen (Vorgabe: `branding/logo.png` und `branding/favicon.ico`). Ohne Logo erscheint der Schulname.
 
@@ -68,7 +71,7 @@ Repository: github.com/hengeb/anmeldung
    */15 * * * * curl -fsS https://<Domain>/cron/<cron_token>
    ```
 
-   `cron.php` antwortet über den Webserver mit 404 und läuft nur auf der Befehlszeile. Der Cronjob versendet die Erinnerungen und führt die Löschfristen aus. Ohne Cronjob stoßen normale Seitenaufrufe diese Aufgaben höchstens alle 15 Minuten an. Dann ist der Zeitpunkt der Erinnerungen nicht garantiert.
+   `cron.php` läuft nur auf der Befehlszeile. Der Cronjob versendet die Erinnerungen und führt die Löschfristen aus. Ohne Cronjob stoßen normale Seitenaufrufe diese Aufgaben höchstens alle 15 Minuten an. Dann ist der Zeitpunkt der Erinnerungen nicht garantiert.
 
 7. Die Datenbanktabellen legt die Anwendung über ihre Migrationen an. Die Migrationen laufen beim ersten Aufruf automatisch.
 
@@ -82,23 +85,21 @@ Repository: github.com/hengeb/anmeldung
 ## 4. Aktualisieren
 
 1. Datenbank sichern.
-2. Im Projektordner `composer install --no-dev -o` ausführen.
-3. Den neuen Inhalt von `public/` kopieren. `config.php` und `branding/` bleiben dabei erhalten. Beide liegen nicht im Paket. Prüfen, ob `config.example.php` neue Schlüssel enthält, und diese bei Bedarf in `config.php` übernehmen.
+2. Die Dateien aus Schritt 1 der Installation neu kopieren. `config.php` und der Inhalt von `public/branding/` bleiben dabei erhalten. Beide liegen nicht im Repository. Prüfen, ob `config.example.php` neue Schlüssel enthält, und diese bei Bedarf in `config.php` übernehmen.
+3. Composer erneut ausführen (Schritt 2 der Installation).
 4. Die Seite aufrufen. Die Datenbank wird über die Migrationen automatisch angepasst.
 
 ## 5. nginx ohne `.htaccess`
 
-Die Datei `public/.htaccess` wirkt nur unter Apache. Unter nginx stehen die Regeln in der Serverkonfiguration. Die folgende Konfiguration sperrt `app/`, die Konfigurationsdateien und versteckte Dateien. Alles Übrige, das keine vorhandene Datei ist, geht an `index.php`. Die Werte für Domain, Dokumentenwurzel und PHP-FPM-Socket anpassen:
+Die Datei `public/.htaccess` wirkt nur unter Apache. Unter nginx stehen die Regeln in der Serverkonfiguration. Die folgende Konfiguration sperrt versteckte Dateien. Alles Übrige, das keine vorhandene Datei ist, geht an `index.php`. Die Werte für Domain, Dokumentenwurzel und PHP-FPM-Socket anpassen:
 
 ```nginx
 server {
     listen 443 ssl;
     server_name anmeldung.example.org;
-    root /var/www/anmeldung;          # Inhalt von public/
+    root /var/www/anmeldung/public;
     index index.php;
 
-    location ^~ /app/ { return 403; }
-    location ~ ^/config(\.example)?\.php$ { return 403; }
     location ~ /\. { deny all; }
 
     location / {
@@ -112,8 +113,6 @@ server {
     }
 }
 ```
-
-Unter Plesk kann nginx statische Dateien an `.htaccess` vorbei ausliefern. Deshalb sind die PHP-Dateien unter `app/` so geschrieben, dass sie bei direktem Aufruf keine Ausgabe erzeugen. Die Sperre von `app/` bleibt trotzdem sinnvoll.
 
 ## 6. Datenschutz
 
@@ -156,7 +155,7 @@ docker compose exec app composer test:db
 docker compose exec app composer stan
 ```
 
-Die Konfiguration der Entwicklungsumgebung ist `docker/config.php`. Lege lokal keine `public/config.php` an, sie würde beim Kopieren die Datei auf dem Server überschreiben.
+Die Konfiguration der Entwicklungsumgebung ist `docker/config.php`. Lege lokal keine `config.php` an, sie würde beim Kopieren die Datei auf dem Server überschreiben.
 
 Die Ports sind nur an 127.0.0.1 gebunden. Die Zugangsdaten in `compose.yaml` sind absichtlich trivial und nur für die Entwicklung gedacht.
 
@@ -164,8 +163,8 @@ Der Container läuft mit der Benutzer-ID aus `UID` und `GID` (Vorgabe 1000). Wen
 
 ## 9. Weitere Sprache hinzufügen
 
-1. Eine Datei `public/app/lang/<Kürzel>.php` anlegen. Als Vorlage dient `de.php`. Alle Sprachdateien haben dieselben Schlüssel und Platzhalter.
-2. In `public/app/src/Service/Translator.php` im Array `Translator::LANGUAGES` einen Eintrag ergänzen, z. B. `'fr' => 'Français'`.
+1. Eine Datei `app/lang/<Kürzel>.php` anlegen. Als Vorlage dient `de.php`. Alle Sprachdateien haben dieselben Schlüssel und Platzhalter.
+2. In `app/src/Service/Translator.php` im Array `Translator::LANGUAGES` einen Eintrag ergänzen, z. B. `'fr' => 'Français'`.
 
 Texte und Klassentypen im Admin-Bereich bekommen danach ein Feld für die neue Sprache. Arabisch wird von rechts nach links dargestellt. Die Oberfläche des Admin-Bereichs ist nur auf Deutsch.
 

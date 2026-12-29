@@ -7,7 +7,7 @@ services:
     volumes: [".:/srv/anmeldung"]
     environment:
       COMPOSER_HOME: /tmp/composer
-      # Liegt bewusst nicht in public/, damit sie nie auf den Server kopiert wird.
+      # Eigene Datei, damit lokal keine config.php entsteht, die auf den Server kopiert werden könnte.
       ANMELDUNG_CONFIG: /srv/anmeldung/docker/config.php
     depends_on:
       db: { condition: service_healthy }
