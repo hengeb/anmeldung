@@ -13,7 +13,7 @@ $inputs = [
     'date' => ['Datum', 'date', 'required'],
     'start' => [$create ? 'Startzeit' : 'Beginn', 'time', 'required'],
     'end' => [$create ? 'Endzeit' : 'Ende', 'time', 'required'],
-    ...($create ? ['duration' => ['Dauer eines Termins (Minuten)', 'number', 'required min="5" max="240"']] : []),
+    ...($create ? ['duration' => ['Dauer (Minuten)', 'number', 'required min="5" max="240"']] : []),
     'room' => ['Raum', 'text', 'required maxlength="100"'],
 ];
 ?>

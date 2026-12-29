@@ -283,6 +283,14 @@
         grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
         align-items: start;
         column-gap: .75rem;
+        /* Shared rows for label, input, hint and error: inputs stay level when a label wraps. */
+        & > .field {
+            display: grid;
+            grid-row: span 4;
+            grid-template-rows: subgrid;
+            grid-template-columns: minmax(0, 1fr);
+            & > label { align-self: end; }
+        }
     }
 
     .choices {
