@@ -112,7 +112,7 @@ final class CoreDbTest extends DbTestCase
 
         self::assertNotNull($user);
         self::assertTrue($this->app->auth->login($this->app->users->find($user->id) ?? $user));
-        self::assertSame(403, $this->app->handle(new Request('POST', '/admin/benutzer', [], ['csrf' => 'x']))->status);
+        self::assertSame(403, $this->app->handle(new Request('POST', '/admin/konten', [], ['csrf' => 'x']))->status);
     }
 
     public function testErrorPageAndHeaders(): void

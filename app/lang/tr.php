@@ -104,6 +104,8 @@ return [
     'error.500.text' => 'Maalesef işlem başarısız oldu. Lütfen daha sonra tekrar deneyin.',
 
     'privacy.title' => 'Gizlilik',
+    'privacy.use' => 'Bilgilerinizi yalnızca randevu için kullanıyoruz.',
+    'privacy.link' => 'Veri koruma bilgileri (yeni sekmede açılır)',
     'privacy.empty' => 'Henüz gizlilik bilgisi eklenmemiş. Lütfen okula başvurun.',
 
     'mail.greeting' => 'Merhaba,',

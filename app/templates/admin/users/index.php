@@ -7,7 +7,7 @@
  * @var string|null $error of the form for a new account
  */
 ?>
-<h1>Benutzer</h1>
+<h1>Konten</h1>
 <table class="cards">
     <thead><tr><th scope="col">E-Mail-Adresse</th><th scope="col">Letzte Anmeldung</th><th scope="col">Aktionen</th></tr></thead>
     <tbody>
@@ -25,13 +25,13 @@
     <?php endforeach ?>
     </tbody>
 </table>
-<p class="actions"><button type="button" command="show-modal" commandfor="new-dialog"><?= icon('plus') ?>Neuer Benutzer</button></p>
+<p class="actions"><button type="button" command="show-modal" commandfor="new-dialog"><?= icon('plus') ?>Neues Konto</button></p>
 
 <?php foreach ($users as $user): ?>
     <?php if ($user->id !== $auth->user()?->id): ?>
         <dialog id="user<?= $user->id ?>-delete" aria-labelledby="user<?= $user->id ?>-delete-title">
-            <h2 id="user<?= $user->id ?>-delete-title">Benutzer löschen</h2>
-            <form method="post" action="/admin/benutzer/<?= $user->id ?>/loeschen">
+            <h2 id="user<?= $user->id ?>-delete-title">Konto löschen</h2>
+            <form method="post" action="/admin/konten/<?= $user->id ?>/loeschen">
                 <?= $csrf->field() ?>
                 <p>Soll das Konto „<?= e($user->email) ?>“ wirklich gelöscht werden?</p>
                 <div class="actions">
@@ -44,8 +44,8 @@
 <?php endforeach ?>
 
 <dialog id="new-dialog" aria-labelledby="new-title" <?= $error !== null ? 'open' : '' ?>>
-    <h2 id="new-title">Neuer Benutzer</h2>
-    <form method="post" action="/admin/benutzer">
+    <h2 id="new-title">Neues Konto</h2>
+    <form method="post" action="/admin/konten">
         <?= $csrf->field() ?>
         <div class="field">
             <label for="new-email">E-Mail-Adresse</label>
@@ -55,7 +55,7 @@
             <?php if ($error !== null): ?><p class="error" id="new-email-error"><?= e($error) ?></p><?php endif ?>
         </div>
         <div class="actions">
-            <button><?= icon('plus') ?>Benutzer anlegen</button>
+            <button><?= icon('plus') ?>Konto anlegen</button>
             <button type="button" class="button-secondary" command="close" commandfor="new-dialog">Abbrechen</button>
         </div>
     </form>

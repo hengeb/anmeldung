@@ -104,6 +104,8 @@ return [
     'error.500.text' => 'Sorry, that did not work. Please try again later.',
 
     'privacy.title' => 'Privacy',
+    'privacy.use' => 'We use your details only for the appointment.',
+    'privacy.link' => 'Privacy information (opens in a new tab)',
     'privacy.empty' => 'There is no privacy information here yet. Please contact the school.',
 
     'mail.greeting' => 'Hello,',

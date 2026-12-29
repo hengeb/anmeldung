@@ -13,7 +13,7 @@ use Anmeldung\Service\Translator;
 final readonly class ExportController extends Controller
 {
     private const array COLUMNS = [
-        'Datum', 'Beginn', 'Ende', 'Raum', 'Klassentyp', 'Erziehungsberechtigte/r', 'Kind', 'Telefon', 'E-Mail',
+        'Datum', 'Beginn', 'Ende', 'Raum', 'Klassentyp', 'Erziehungsberechtigte Person', 'Kind', 'Telefon', 'E-Mail',
         'Sprache', 'Notiz', 'Gebucht am',
     ];
 

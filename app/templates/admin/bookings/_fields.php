@@ -7,7 +7,7 @@
 $aria = static fn (string $name): string => isset($errors[$name]) ? ' aria-invalid="true" aria-describedby="error-' . $name . '"' : '';
 $error = static fn (string $name): string => isset($errors[$name]) ? '<p class="error" id="error-' . $name . '">' . e($errors[$name]) . '</p>' : '';
 $inputs = [
-    'guardian_name' => ['Erziehungsberechtigte/r', 'text', 'required maxlength="200"'],
+    'guardian_name' => ['Erziehungsberechtigte Person', 'text', 'required maxlength="200"'],
     'phone' => ['Telefon', 'tel', 'required maxlength="50"'],
     'child_names' => ['Kind', 'text', 'required maxlength="200"'],
     'email' => ['E-Mail (optional)', 'email', 'maxlength="254"'],

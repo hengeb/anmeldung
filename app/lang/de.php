@@ -104,6 +104,8 @@ return [
     'error.500.text' => 'Das hat leider nicht funktioniert. Bitte versuchen Sie es später noch einmal.',
 
     'privacy.title' => 'Datenschutz',
+    'privacy.use' => 'Wir verwenden Ihre Angaben nur für den Termin.',
+    'privacy.link' => 'Datenschutzhinweise (öffnet in neuem Tab)',
     'privacy.empty' => 'Es sind noch keine Datenschutzhinweise hinterlegt. Bitte wenden Sie sich an die Schule.',
 
     'mail.greeting' => 'Guten Tag,',

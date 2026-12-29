@@ -15,7 +15,7 @@ $menu = [
     '/admin' => ['calendar', 'Termine'],
     '/admin/texte' => ['text', 'Texte'],
     '/admin/einstellungen' => ['settings', 'Einstellungen'],
-    '/admin/benutzer' => ['users', 'Benutzer'],
+    '/admin/konten' => ['users', 'Konten'],
 ];
 ?>
 <!DOCTYPE html>

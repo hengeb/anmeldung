@@ -257,6 +257,19 @@ final class FamilyPagesTest extends DbTestCase
         self::assertSame("$path?cancelled=1&lang=en", $response->headers['Location'] ?? '');
     }
 
+    public function testPrivacyInformationIsLinkedWhereDataIsEntered(): void
+    {
+        $this->openBooking();
+        $id = $this->booking($this->slot());
+        $this->slot('2027-02-01 09:00');
+        $link = 'target="_blank" rel="noopener">Datenschutzhinweise';
+
+        self::assertStringContainsString($link, $this->get('/')->body);
+        self::assertStringContainsString($link, $this->get($this->path() . '/buchen', ['slot' => '2027-02-01T09:00'])->body);
+        self::assertStringContainsString($link, $this->get($this->path() . "/aendern/$id")->body);
+        self::assertMatchesRegularExpression('~href="/datenschutz\?lang=en" target~', $this->get('/', ['lang' => 'en'])->body);
+    }
+
     public function testNextBookingKnowsNameAndPhone(): void
     {
         $this->openBooking();

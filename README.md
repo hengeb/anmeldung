@@ -10,10 +10,11 @@ Repository: github.com/hengeb/anmeldung
 
 - Buchung per E-Mail-Link, ohne Konto und ohne JavaScript für Eltern.
 - Bestätigungsmail mit Tag, Uhrzeit, Raum und Verwaltungslink, Erinnerungsmail 24 Stunden vor dem Termin.
-- Eltern können ihre Buchungen einsehen, ihre Angaben korrigieren und stornieren.
+- Eltern können ihre Buchungen einsehen, ihre Angaben korrigieren und stornieren. Den Klassentyp können sie wechseln, wenn er zur gebuchten Zeit möglich ist. Ist dafür ein anderer Raum nötig, bekommen sie eine Mail.
+- Mehrere Buchungen pro Familie, z. B. für Geschwister. Name und Telefonnummer sind dann vorausgefüllt.
 - Klassentypen, die frei konfigurierbar sind und mehreren Terminen zugeordnet werden können.
-- Buchungszeitraum mit eigenen Meldungen vor, während und nach dem Zeitraum. Buchungen können pausiert werden.
-- Termine anlegen, verschieben, absagen und löschen. Absagen und Verschieben lösen eine Mail an die Eltern aus.
+- Buchungszeitraum mit eigenen Meldungen vor, während und nach dem Zeitraum. Buchungen können pausiert werden. Mit der Adresse eines Verwaltungskontos lässt sich zum Testen auch außerhalb des Zeitraums buchen.
+- Termine in Serie anlegen, einzeln oder gesammelt ändern und löschen. Buchungen von Hand anlegen, verschieben und absagen. Absagen und Verschieben lösen eine Mail an die Eltern aus.
 - Mail an die Verwaltung, sobald der letzte freie Termin eines Klassentyps gebucht wurde.
 - Export als CSV und druckbare Tagesliste.
 - Texte und Datenschutzhinweise je Sprache, mit einfachem Editor.
@@ -24,7 +25,7 @@ Repository: github.com/hengeb/anmeldung
 - PHP 8.6 mit den Erweiterungen `pdo_mysql`, `intl`, `mbstring`, `dom` und `sodium`.
 - MariaDB mit InnoDB und utf8mb4.
 - Apache mit `mod_rewrite` und aktivierten `.htaccess`-Dateien, oder nginx mit eigenen Regeln (siehe Abschnitt 5).
-- Ein SMTP-Zugang zum Versand der Mails. Vorgabe ist Port 587 mit STARTTLS.
+- Ein SMTP-Zugang zum Versand der Mails. Vorgabe ist Port 587 mit STARTTLS. Zu Beginn der Buchung fallen in kurzer Zeit viele Mails an, pro Familie mindestens zwei. Vorher beim Maildienst nach Versandgrenzen fragen.
 - Eine eigene (Sub-)Domain. Die Anwendung darf nicht in einem Unterordner laufen, weil die Rewrite-Regeln von der Wurzel ausgehen.
 - Zugriff auf einen Cronjob (Befehlszeile oder URL), siehe Schritt 6 der Installation.
 - Composer auf dem Server (z. B. über Plesk) oder auf dem eigenen Rechner.
@@ -36,7 +37,7 @@ Repository: github.com/hengeb/anmeldung
 
    Dann den **Dokumentenstamm** der Domain auf den Unterordner `public` stellen (Plesk: „Hosting-Einstellungen“). Nur dieser Ordner darf aus dem Web erreichbar sein. Der Ordner muss `public` heißen.
 
-2. Die Abhängigkeiten installieren, ohne Entwicklungspakete. Sie landen im Ordner `vendor`. Entweder mit der Composer-Funktion des Hosters (z. B. in Plesk, mit PHP 8.6) oder auf der Befehlszeile:
+2. Die Abhängigkeiten installieren, ohne Entwicklungspakete. Sie landen im Ordner `vendor`. Entweder mit der Composer-Funktion des Webhostings (z. B. in Plesk, mit PHP 8.6) oder auf der Befehlszeile:
 
    ```
    composer install --no-dev -o
@@ -44,7 +45,7 @@ Repository: github.com/hengeb/anmeldung
 
    Steht auf dem Server kein Composer zur Verfügung, den Befehl auf dem eigenen Rechner ausführen und den Ordner `vendor` mitkopieren.
 
-3. `config.example.php` als `config.php` neben `app/` und `public/` auf den Server kopieren und ausfüllen. Was darin fehlt, bekommt den Vorgabewert:
+3. `config.example.php` als `config.php` neben `app/` und `public/` auf den Server kopieren und ausfüllen. Pflicht sind `app_key`, `base_url`, `school.name`, `database.name`, `database.user`, `mail.host` und `mail.from`. Fehlt davon etwas, startet die Anwendung nicht und nennt die Angabe im Fehlerprotokoll. Alles andere bekommt sonst den Vorgabewert:
    - `app_key`: mindestens 32 zufällige Zeichen, z. B. mit `openssl rand -hex 32`. Eine Änderung macht alle verschickten Links ungültig.
    - `setup_token`: Zugang ohne E-Mail, siehe Schritt 5. Mindestens 20 zufällige Zeichen, z. B. mit `openssl rand -hex 32`.
    - `cron_token`: nur für den Cronjob per URL, z. B. ebenfalls mit `openssl rand -hex 32`. Leer bedeutet abgeschaltet.
@@ -58,7 +59,7 @@ Repository: github.com/hengeb/anmeldung
 
    Künftig meldet man sich unter `/admin` ohne Passwort an: Die Anwendung schickt einen Link an die Adresse des Kontos. Er gilt 15 Minuten und nur einmal. Kommen keine Mails an, dient `/admin/setup` als Notzugang: `setup_token` wieder setzen, anmelden, danach leeren.
 
-   Nach 2 Stunden ohne Aktivität endet die Anmeldung. Manche Hoster löschen Sitzungen früher. Endet sie schon nach etwa 24 Minuten, in den PHP-Einstellungen `session.gc_maxlifetime` auf mindestens 7200 setzen.
+   Nach 2 Stunden ohne Aktivität endet die Anmeldung. Bei manchen Webhosting-Angeboten werden Sitzungen früher gelöscht. Endet sie schon nach etwa 24 Minuten, in den PHP-Einstellungen `session.gc_maxlifetime` auf mindestens 7200 setzen.
 
 6. Cronjob alle 15 Minuten einrichten. Entweder die Befehlszeile:
 
@@ -78,21 +79,23 @@ Repository: github.com/hengeb/anmeldung
 
 8. Danach im Admin-Bereich (`/admin`) einrichten:
    - **Einstellungen**: Klassentypen mit Namen je Sprache (z. B. Regelzweig, Bilingualzweig). Ohne Klassentypen entfällt der Schritt bei den Eltern. Bei nur einem Typ wird er übersprungen. Außerdem Buchungszeitraum, Vorlauf in Stunden (Vorgabe 2) und Löschfrist in Tagen (Vorgabe 60).
-   - **Texte**: Willkommenstext, Zusatztext der Bestätigungsmail und Datenschutzhinweise, je Sprache. Andere Sprachen wählt man beim Bearbeiten eines Textes. Eine leere Sprache fällt auf Deutsch zurück und wird als „nicht übersetzt“ markiert, eine Übersetzung, die älter ist als der deutsche Text, als „ggf. nicht aktuell“.
+   - **Texte**: Willkommenstext, Zusatztext der Bestätigungsmail und Datenschutzhinweise, je Sprache. Andere Sprachen wählt man beim Bearbeiten eines Textes. Eine leere Sprache fällt auf Deutsch zurück und wird als „nicht übersetzt“ markiert, eine Übersetzung, die älter ist als der deutsche Text, als „ggf. nicht aktuell“. Die Datenschutzhinweise vor dem Start ausfüllen, beide Formulare für Eltern verlinken darauf.
    - **Termine**: Datum, Startzeit, Endzeit, Dauer, Raum und Klassentypen eingeben. Der Knopf oder die Eingabetaste legt alle Termine im Zeitraum an. Pausen gibt es nicht. Zeiträume werden getrennt angelegt oder Termine danach gelöscht. Vor dem Löschen eines gebuchten Termins erscheint eine Warnung mit dem Namen.
    - **Einstellungen, Verbindung**: Prüfen, ob dort die eigene öffentliche IP-Adresse steht. Falls nicht, steht ein Proxy davor. Seine Adresse gehört in `trusted_proxies`, sonst teilen sich alle Eltern dieselbe IP-Grenze.
-   - **Benutzer**: weitere Benutzer mit ihrer E-Mail-Adresse anlegen. Alle Benutzer sind Administratoren. Wer Zugriff auf eines dieser Postfächer hat, kann sich anmelden.
+   - **Konten**: weitere Konten mit einer E-Mail-Adresse anlegen. Alle Konten haben vollen Zugriff und bekommen eine Mail, wenn ein Klassentyp ausgebucht ist. Wer Zugriff auf eines dieser Postfächer hat, kann sich anmelden.
 
 ## 4. Aktualisieren
 
 1. Datenbank sichern.
 2. Die Dateien aus Schritt 1 der Installation neu kopieren. `config.php` und der Inhalt von `public/branding/` bleiben dabei erhalten. Beide liegen nicht im Repository. Neue Einstellungen stehen in `config.example.php`. In `config.php` gehören sie nur, wenn die Vorgabe nicht passt.
-3. Composer erneut ausführen (Schritt 2 der Installation).
+3. Composer erneut ausführen (Schritt 2 der Installation), wenn sich `composer.json` oder `composer.lock` geändert hat.
 4. Die Seite aufrufen. Die Datenbank wird über die Migrationen automatisch angepasst.
 
 ## 5. nginx ohne `.htaccess`
 
-Die Datei `public/.htaccess` wirkt nur unter Apache. Unter nginx stehen die Regeln in der Serverkonfiguration. Die folgende Konfiguration sperrt versteckte Dateien. Alles Übrige, das keine vorhandene Datei ist, geht an `index.php`. Die Werte für Domain, Dokumentenwurzel und PHP-FPM-Socket anpassen:
+Unter Apache ist `public/.htaccess` nötig: Sie leitet alle Adressen, zu denen es keine Datei gibt, an `index.php` weiter. Ohne sie funktioniert nur die Startseite. Das gilt auch unter Plesk, wenn nginx nur vor Apache geschaltet ist.
+
+Läuft die Seite ganz ohne Apache, wirkt die Datei nicht, und die Regeln gehören in die Serverkonfiguration von nginx. Das folgende Beispiel sperrt außerdem versteckte Dateien, bis auf `.well-known` für die Erneuerung von Zertifikaten. Die Werte für Domain, Dokumentenwurzel und PHP-FPM-Socket anpassen:
 
 ```nginx
 server {
@@ -101,7 +104,7 @@ server {
     root /var/www/anmeldung/public;
     index index.php;
 
-    location ~ /\. { deny all; }
+    location ~ /\.(?!well-known/) { deny all; }
 
     location / {
         try_files $uri $uri/ /index.php$is_args$args;
@@ -119,9 +122,9 @@ server {
 
 Die Anwendung speichert:
 
-- **Buchungen**: Name der Erziehungsberechtigten, Telefonnummer, Name des Kindes bzw. der Kinder, optional E-Mail-Adresse (z. B. bei telefonischer Anmeldung), optional eine Notiz, Sprache, Klassentyp, Termin.
-- **Zugangslinks**: Die E-Mail-Adresse steckt verschlüsselt und signiert im Link. Vor der Buchung speichert der Server nichts über die Eltern.
-- **Admin-Benutzer**: E-Mail-Adresse, Zeitpunkt der letzten Anmeldung. Passwörter gibt es nicht.
+- **Buchungen**: Name der erziehungsberechtigten Person, Telefonnummer, Name des Kindes bzw. der Kinder, optional E-Mail-Adresse (z. B. bei telefonischer Anmeldung), optional eine Notiz, Sprache, Klassentyp, Termin.
+- **Zugangslinks**: Die E-Mail-Adresse steckt verschlüsselt und signiert im Link. Vor der Buchung speichert der Server von den Eltern nur die Zähler für die Grenzen (siehe unten).
+- **Verwaltungskonten**: E-Mail-Adresse, Zeitpunkt der letzten Anmeldung. Passwörter gibt es nicht.
 - **Zähler für die Grenzen**: IP-Adressen und E-Mail-Adressen nur als HMAC mit Tagesdatum. Löschung nach 24 Stunden.
 
 Weitere Regeln:
@@ -131,7 +134,7 @@ Weitere Regeln:
 - Keine externen Ressourcen, kein Tracking, keine externen Dienste. Mails gehen über den konfigurierten SMTP-Server.
 - Personenbezogene Daten werden nicht ins Log geschrieben.
 
-Dies ist keine Rechtsberatung. Die Schule muss selbst prüfen, ob die Angaben und Löschfristen zu ihrer Datenschutzerklärung passen und welche Verträge mit Hoster und Mailanbieter nötig sind.
+Dies ist keine Rechtsberatung. Die Schule muss selbst prüfen, ob die Angaben und Löschfristen zu ihrer Datenschutzerklärung passen und welche Verträge für Webhosting und Mailversand nötig sind.
 
 ## 7. Schutz vor Massenbuchung
 
@@ -143,7 +146,7 @@ Die Grenzen stehen im Abschnitt `limits` von `config.php`. Die Vorgaben sind:
 - `links_per_ip_and_hour` (40): Link-Anfragen pro IP und Stunde.
 - `bookings_per_ip_and_day` (30): Buchungen pro IP und Tag.
 
-Es gibt keine Grenze pro Mail-Domain. Die Admin-Seite kann Buchungen pausieren und Buchungen in Sammelaktionen löschen. Ein Restrisiko bleibt: Wer viele echte Postfächer und viele IP-Adressen hat, kann mehrere Termine buchen.
+Es gibt keine Grenze pro Mail-Domain. Zusätzlich halten ein verstecktes Feld und eine Mindestzeit von 2 Sekunden einfache Bots vom Link-Formular ab. In der Verwaltung lässt sich die Buchung pausieren, und Termine lassen sich samt Buchungen gesammelt löschen. Ein Restrisiko bleibt: Wer viele echte Postfächer und viele IP-Adressen hat, kann mehrere Termine buchen.
 
 ## 8. Entwicklung
 
@@ -161,7 +164,7 @@ Die Konfiguration der Entwicklungsumgebung ist `docker/config.php`. Lege lokal k
 
 Die Ports sind nur an 127.0.0.1 gebunden. Die Zugangsdaten in `compose.yaml` sind absichtlich trivial und nur für die Entwicklung gedacht.
 
-Der Container läuft mit der Benutzer-ID aus `UID` und `GID` (Vorgabe 1000). Wenn die eigene Benutzer-ID nicht 1000 ist, `UID` und `GID` in einer `.env`-Datei neben `compose.yaml` setzen. Sonst gehören die erzeugten Dateien einem anderen Benutzer.
+Der Container läuft mit der `UID` und `GID` 1000. Wenn das eigene Systemkonto nicht 1000 hat, `UID` und `GID` in einer `.env`-Datei neben `compose.yaml` setzen. Sonst gehören die erzeugten Dateien einem anderen Systemkonto.
 
 ## 9. Weitere Sprache hinzufügen
 

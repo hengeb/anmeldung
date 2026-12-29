@@ -48,6 +48,6 @@ $emailError = $error === 'error.email';
             <?php if ($emailError): ?><p class="error" id="email-error"><?= e($t('error.email')) ?></p><?php endif ?>
         </div>
         <p class="actions"><button type="submit"><?= icon('mail') ?> <?= e($t('home.link_button')) ?></button></p>
-        <p class="hint"><?= e($t('home.link_privacy')) ?></p>
+        <p class="hint"><?= e($t('home.link_privacy')) ?> <a href="<?= e($url('/datenschutz')) ?>" target="_blank" rel="noopener"><?= e($t('privacy.link')) ?></a></p>
     </form>
 </section>

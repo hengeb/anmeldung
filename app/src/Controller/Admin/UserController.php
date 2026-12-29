@@ -30,7 +30,7 @@ final readonly class UserController extends Controller
         }
         $this->flash("Das Konto „{$email}“ wurde angelegt. Die Anmeldung ist ab sofort unter {$this->app->config->baseUrl}/admin möglich.");
 
-        return Response::redirect('/admin/benutzer');
+        return Response::redirect('/admin/konten');
     }
 
     public function delete(Request $request, int $id): Response
@@ -49,13 +49,13 @@ final readonly class UserController extends Controller
         });
         $this->flash("Das Konto „{$user->email}“ wurde gelöscht.");
 
-        return Response::redirect('/admin/benutzer');
+        return Response::redirect('/admin/konten');
     }
 
     /** @param string|null $error of the form for a new account */
     private function list(?string $error = null): Response
     {
-        return $this->page('admin/users/index', 'Benutzer', [
+        return $this->page('admin/users/index', 'Konten', [
             'users' => $this->app->users->all(),
             'error' => $error,
         ], $error === null ? 200 : 422);

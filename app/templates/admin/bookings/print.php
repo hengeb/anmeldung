@@ -28,7 +28,7 @@
                         <th scope="col">Uhrzeit</th>
                         <?php if ($byTime): ?><th scope="col">Raum</th><?php endif ?>
                         <th scope="col">Kind</th>
-                        <th scope="col">Erziehungsberechtigte/r</th>
+                        <th scope="col">Erziehungsberechtigte Person</th>
                         <th scope="col">Telefon</th>
                         <th scope="col">Klassentyp</th>
                         <th scope="col">Notiz</th>
@@ -41,7 +41,7 @@
                             <td data-label="Uhrzeit"><?= e($slot->startsAt->format('H:i')) ?>–<?= e($slot->endsAt->format('H:i')) ?></td>
                             <?php if ($byTime): ?><td data-label="Raum"><?= e($slot->room) ?></td><?php endif ?>
                             <td data-label="Kind"><?= $booking === null ? 'frei' : e($booking->data->childNames) ?></td>
-                            <td data-label="Erziehungsberechtigte/r"><?= e($booking?->data->guardianName) ?></td>
+                            <td data-label="Erziehungsberechtigte Person"><?= e($booking?->data->guardianName) ?></td>
                             <td data-label="Telefon"><?= e($booking?->data->phone) ?></td>
                             <td data-label="Klassentyp"><?= e(($categories[$booking->categoryId ?? 0] ?? null)?->name()) ?></td>
                             <td data-label="Notiz"><?= e($booking?->note) ?></td>

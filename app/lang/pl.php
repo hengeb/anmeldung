@@ -77,7 +77,7 @@ return [
     'cancel.done' => 'Termin został anulowany.',
 
     'field.email' => 'Adres e-mail',
-    'field.guardian_name' => 'Imię i nazwisko rodzica lub opiekuna',
+    'field.guardian_name' => 'Imię i nazwisko osoby sprawującej opiekę nad dzieckiem',
     'field.phone' => 'Numer telefonu',
     'field.child_names' => 'Imię i nazwisko dziecka',
     'field.category' => 'Typ klasy',
@@ -104,6 +104,8 @@ return [
     'error.500.text' => 'Niestety nie udało się. Prosimy spróbować później.',
 
     'privacy.title' => 'Ochrona danych',
+    'privacy.use' => 'Państwa dane wykorzystujemy tylko na potrzeby tego terminu.',
+    'privacy.link' => 'Informacje o ochronie danych (otwiera się w nowej karcie)',
     'privacy.empty' => 'Nie dodano jeszcze informacji o ochronie danych. Prosimy skontaktować się ze szkołą.',
 
     'mail.greeting' => 'Dzień dobry,',

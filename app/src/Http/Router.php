@@ -63,9 +63,9 @@ final readonly class Router
         ['POST', '/admin/klassentypen/{id}/verschieben', Admin\SettingController::class, 'moveCategory'],
         ['POST', '/admin/klassentypen/{id}/loeschen', Admin\SettingController::class, 'deleteCategory'],
 
-        ['GET', '/admin/benutzer', Admin\UserController::class, 'index'],
-        ['POST', '/admin/benutzer', Admin\UserController::class, 'create'],
-        ['POST', '/admin/benutzer/{id}/loeschen', Admin\UserController::class, 'delete'],
+        ['GET', '/admin/konten', Admin\UserController::class, 'index'],
+        ['POST', '/admin/konten', Admin\UserController::class, 'create'],
+        ['POST', '/admin/konten/{id}/loeschen', Admin\UserController::class, 'delete'],
     ];
 
     public static function isAdmin(string $path): bool

@@ -14,6 +14,8 @@ Produktiv: https://anmeldung.gymnasium-broich.de · Repo: github.com/hengeb/anme
 - Datenschutz: keine externen Ressourcen, kein Tracking, keine Cookies für Eltern, nur nötige Daten, automatische Löschung.
 - Schulneutral: nichts Schulspezifisches im Repo. Name, Farbe und Links stehen in `config.php`, Logo und Favicon liegen in
   `public/branding/` (nicht im Repo, ohne Logo erscheint der Schulname), Inhalte in der Datenbank.
+- Geschlechtsneutrale Sprache in Oberfläche, Mails und Dokumentation, in allen Sprachen: neutrale Wörter (Konto, Person, Familie), keine Sternchen,
+  Doppelpunkte oder Schrägstriche.
 - Codebezeichner und Kommentare Englisch, Oberfläche und Dokumentation Deutsch.
 
 ## 2. Altsystem (Referenz)
@@ -34,8 +36,8 @@ und es gibt keine „vergessenen Bestätigungen“, bei denen Eltern sich fälsc
    - im Zeitraum, nichts frei: „Es sind aktuell alle Termine belegt, bitte schauen Sie später noch einmal.“
      Falls Termine mit späterer Freischaltung existieren, zusätzlich: „Weitere Termine ab …“
    - danach: „Der Buchungszeitraum ist beendet.“ · pausiert: „Die Buchung ist vorübergehend nicht möglich.“
-   Benutzer der Verwaltung können mit ihrer eigenen Adresse zum Testen auch vor und nach dem Buchungszeitraum buchen, mit Hinweis auf jeder Seite
-   (`BookingService::isTest`). Pause, „buchbar ab“ und alle Grenzen gelten auch für sie.
+   Mit der Adresse eines Verwaltungskontos lässt sich zum Testen auch vor und nach dem Buchungszeitraum buchen, mit Hinweis auf jeder Seite
+   (`BookingService::isTest`). Pause, „buchbar ab“ und alle Grenzen gelten auch dann.
    Das E-Mail-Feld bleibt immer nutzbar, damit Eltern ihre Buchungen auch außerhalb des Zeitraums ansehen und stornieren können.
 2. **Link anfordern** `POST /link`: Antwort immer gleich, egal ob die Adresse bekannt ist.
 3. **Zugangslink** `GET /t/{token}`: GET ändert nie Daten (Mailscanner rufen Links vorab auf).
@@ -52,14 +54,15 @@ Einzelheiten:
 - Gleiche Uhrzeit in mehreren Räumen erscheint einmal. Der Server vergibt einen freien Raum.
 - Auswahl steckt in der URL bzw. in versteckten Feldern, keine Session. Alles wird beim Buchen neu geprüft.
 - Ist der Termin inzwischen vergeben: zurück zur Terminwahl mit Hinweis, eingegebene Daten bleiben erhalten.
-- Pflichtfelder: Name Erziehungsberechtigte/r, Telefon, Name des Kindes/der Kinder. E-Mail kommt aus dem Token.
+- Pflichtfelder: Name der erziehungsberechtigten Person, Telefon, Name des Kindes/der Kinder. E-Mail kommt aus dem Token.
   Weitere Felder kommen voraussichtlich später dazu, daher alle Feldregeln an einer Stelle (`Domain\BookingData`).
 - Eltern ändern ihre Angaben und den Klassentyp bis zum Terminbeginn selbst (`/t/{token}/aendern/{id}`). Der Termin bleibt dabei gebucht,
   es geht keine Mail raus, die Notiz der Schule bleibt unberührt. Erlaubt der gebuchte Termin den Klassentyp nicht, wechselt die Buchung in einen
   anderen Raum zur selben Zeit, wenn dort ein für Eltern buchbarer Termin frei ist. Dann geht eine Mail mit dem neuen Raum raus.
   Klassentypen, für die es Termine gibt, die aber im gebuchten Zeitfenster nicht möglich sind, stehen deaktiviert mit Erläuterung in der Auswahl.
-- Belegt eine Buchung den letzten für Eltern freien Termin eines Klassentyps, bekommen alle Benutzer der Verwaltung eine Mail
+- Belegt eine Buchung den letzten für Eltern freien Termin eines Klassentyps, bekommen alle Verwaltungskonten eine Mail
   (`BookingService::reportSoldOut`, nach der Antwort, höchstens einmal pro Stunde und Klassentyp).
+- Keine Einwilligung und kein Häkchen: Rechtsgrundlage ist die Aufgabe der Schule. Die Datenschutzhinweise sind an beiden Formularen verlinkt (neuer Tab).
 - Geschwister werden getrennt gebucht, deshalb mehrere Buchungen pro Adresse. Name und Telefon sind aus der letzten Buchung vorausgefüllt,
   solange deren Termin noch bevorsteht.
 
@@ -109,7 +112,7 @@ Restrisiko: Wer viele echte Postfächer bei großen Anbietern und viele IPs besi
   beim deutschen Text ändert es das Datum nicht.
 - **Einstellungen**: Buchungszeitraum (Beginn, Ende), Buchung pausieren, Vorlauf in Stunden (Vorgabe 2), Löschfrist in Tagen (Vorgabe 60),
   Klassentypen mit Namen je Sprache (bei uns Regelzweig und Bilingualzweig), Reihenfolge per Pfeilknopf. Hinweis zum Cronjob nur, wenn keiner läuft.
-- **Benutzer**: nur E-Mail-Adressen, anlegen und löschen (nicht sich selbst). Alle sind Admins.
+- **Konten** `/admin/konten`: nur E-Mail-Adressen, anlegen und löschen (nicht das eigene). Alle haben vollen Zugriff.
 - **Ersteinrichtung und Notzugang** `/admin/setup`: nur wenn `setup_token` in `config.php` gesetzt ist (mindestens 20 Zeichen). Meldet mit Token und
   Adresse an und legt das Konto bei Bedarf an. Die Einstellungen warnen, solange das Token gesetzt ist.
 
