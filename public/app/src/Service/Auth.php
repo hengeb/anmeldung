@@ -11,7 +11,10 @@ final class Auth
 {
     public const int MIN_PASSWORD_LENGTH = 12;
 
-    private const int MAX_FAILURES = 10;
+    /**
+     * Failures per 15 minutes. The limit per account alone is high, so that outsiders cannot easily lock out the school.
+     */
+    private const array LIMITS = ['login-ip-user' => 10, 'login-ip' => 30, 'login-user' => 200];
     private const int WINDOW = 900;
     private const int IDLE_TIMEOUT = 7200;
 
@@ -31,17 +34,20 @@ final class Auth
     /** False for wrong credentials as well as after too many failures: the caller must not reveal which. */
     public function login(string $username, #[\SensitiveParameter] string $password, string $ip): bool
     {
-        $buckets = ['login-ip' => RateLimiter::ipBucket($ip), 'login-user' => mb_strtolower($username)];
+        $user = $this->users->findByName($username);
+        // The database ignores case and accents in names, so count by account.
+        $account = $user === null ? 'name|' . mb_strtolower($username) : "id|$user->id";
+        $ip = RateLimiter::ipBucket($ip);
+        $buckets = ['login-ip-user' => "$ip|$account", 'login-ip' => $ip, 'login-user' => $account];
         foreach ($buckets as $action => $value) {
-            if ($this->limiter->isExhausted($action, $value, self::MAX_FAILURES, self::WINDOW, $this->now)) {
+            if ($this->limiter->isExhausted($action, $value, self::LIMITS[$action], self::WINDOW, $this->now)) {
                 return false;
             }
         }
 
-        $user = $this->users->findByName($username);
         if (!password_verify($password, $user->passwordHash ?? self::DUMMY_HASH) || $user === null) {
             foreach ($buckets as $action => $value) {
-                $this->limiter->hit($action, $value, self::MAX_FAILURES, self::WINDOW, $this->now);
+                $this->limiter->hit($action, $value, self::LIMITS[$action], self::WINDOW, $this->now);
             }
 
             return false;

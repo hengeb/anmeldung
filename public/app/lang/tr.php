@@ -60,6 +60,7 @@ return [
     'book.taken' => 'Bu randevu az önce başkası tarafından alındı. Lütfen başka bir randevu seçin. Bilgileriniz silinmedi.',
     'book.done_title' => 'Randevunuz alındı',
     'book.done_text' => 'Size e-posta ile bir onay gönderdik.',
+    'book.done_mail_failed' => 'Onay e-postası ne yazık ki gönderilemedi. Randevunuz yine de alındı. Lütfen aşağıdaki bilgileri not edin.',
 
     'cancel.title' => 'Randevu iptal edilsin mi?',
     'cancel.text' => 'Randevu hemen diğer ailelere açılacak.',
@@ -84,6 +85,7 @@ return [
     'error.email' => 'Lütfen geçerli bir e-posta adresi yazın.',
     'error.phone' => 'Lütfen geçerli bir telefon numarası yazın.',
     'error.form_expired' => 'Formun süresi doldu. Lütfen tekrar gönderin.',
+    'error.mail_failed' => 'E-posta gönderilemedi. Lütfen daha sonra tekrar deneyin.',
     'error.403.title' => 'İzin verilmiyor',
     'error.403.text' => 'İstek güvenlik nedeniyle reddedildi. Lütfen önceki sayfayı yenileyin.',
     'error.404.title' => 'Sayfa bulunamadı',

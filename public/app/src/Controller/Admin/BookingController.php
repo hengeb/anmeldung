@@ -47,6 +47,7 @@ final readonly class BookingController extends Controller
             return $this->taken();
         }
         $this->flash('Die Buchung wurde angelegt.');
+        $this->warnUndelivered();
 
         return Response::redirect('/admin');
     }
@@ -87,6 +88,7 @@ final readonly class BookingController extends Controller
         $this->booked($id);
         if ($this->app->booking->cancel($id, mb_substr($request->str('message'), 0, self::MAX_TEXT))) {
             $this->flash('Die Buchung wurde abgesagt. Der Termin ist wieder frei.');
+            $this->warnUndelivered();
         } else {
             $this->flash('Die Buchung war bereits abgesagt.', 'warning');
         }
@@ -111,6 +113,7 @@ final readonly class BookingController extends Controller
             return $this->movePage($slot, $message, 'Dieser Termin ist inzwischen vergeben.', 422);
         }
         $this->flash('Die Buchung wurde verschoben.');
+        $this->warnUndelivered();
 
         return Response::redirect('/admin');
     }

@@ -2,7 +2,7 @@
 
 // Kopieren nach config.php und anpassen. config.php wird bei Updates nie überschrieben.
 return [
-    // Mindestens 32 zufällige Zeichen, z. B. aus: openssl rand -base64 32
+    // Mindestens 32 zufällige Zeichen, z. B. aus: openssl rand -hex 32
     // Eine Änderung macht alle bereits verschickten Links ungültig.
     'app_key' => '',
 
@@ -10,6 +10,7 @@ return [
     'setup_token' => '',
 
     // Für Cronjobs per URL: https://…/cron/<cron_token>. Leer = abgeschaltet.
+    // Nur Buchstaben und Ziffern, z. B. aus: openssl rand -hex 32
     'cron_token' => '',
 
     'base_url' => 'https://anmeldung.example.org',

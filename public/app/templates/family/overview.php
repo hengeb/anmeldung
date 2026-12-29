@@ -17,10 +17,11 @@
  */
 use Anmeldung\Domain\BookingPhase;
 ?>
+<?php $mailFailed = array_any($slots, static fn (Anmeldung\Domain\Slot $slot): bool => $slot->booking?->mailFailed === true) ?>
 <?php if ($booked): ?>
-<div class="notice" data-kind="success" role="status">
+<div class="notice" data-kind="<?= $mailFailed ? 'warning' : 'success' ?>" role="status">
     <p><strong><?= e($t('book.done_title')) ?></strong></p>
-    <p><?= e($t('book.done_text')) ?></p>
+    <p><?= e($t($mailFailed ? 'book.done_mail_failed' : 'book.done_text')) ?></p>
 </div>
 <?php endif ?>
 <?php if ($cancelled): ?><div class="notice" data-kind="success" role="status"><p><?= e($t('cancel.done')) ?></p></div><?php endif ?>

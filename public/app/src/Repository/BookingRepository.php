@@ -54,12 +54,14 @@ final readonly class BookingRepository
         );
     }
 
-    /** Also re-arms the reminder. Returns false if the target slot is taken or gone. */
+    /** Also re-arms the reminder, unless the new slot is so close that the mail about the move is reminder enough. Returns false if the target slot is taken or gone. */
     public function move(int $id, int $newSlotId, \DateTimeImmutable $now): bool
     {
         return $this->unlessTaken(fn (): int => $this->db->execute(
-            'UPDATE bookings SET slot_id = ?, reminded_at = NULL, updated_at = ? WHERE id = ?',
-            [$newSlotId, $now, $id],
+            'UPDATE bookings SET slot_id = ?, updated_at = ?,
+                    reminded_at = (SELECT IF(starts_at <= ?, ?, NULL) FROM slots WHERE id = ?)
+              WHERE id = ?',
+            [$newSlotId, $now, $now->modify('+24 hours'), $now, $newSlotId, $id],
         )) === 1;
     }
 
@@ -69,13 +71,27 @@ final readonly class BookingRepository
         return $this->db->execute('DELETE FROM bookings WHERE id = ?', [$id]) === 1;
     }
 
-    /** Claims the reminder. Only the caller that gets true may send it. */
-    public function markReminded(int $id, \DateTimeImmutable $now): bool
+    /** Claims the reminder for this slot. Only the caller that gets true may send it. */
+    public function markReminded(int $id, int $slotId, \DateTimeImmutable $now): bool
     {
         return $this->db->execute(
-            'UPDATE bookings SET reminded_at = ? WHERE id = ? AND reminded_at IS NULL',
-            [$now, $id],
+            'UPDATE bookings SET reminded_at = ? WHERE id = ? AND slot_id = ? AND reminded_at IS NULL',
+            [$now, $id, $slotId],
         ) === 1;
+    }
+
+    /** Gives a claimed reminder back after a mail error, so that the next run tries again. */
+    public function unmarkReminded(int $id, int $slotId, \DateTimeImmutable $claimedAt): void
+    {
+        $this->db->execute(
+            'UPDATE bookings SET reminded_at = NULL WHERE id = ? AND slot_id = ? AND reminded_at = ?',
+            [$id, $slotId, $claimedAt],
+        );
+    }
+
+    public function setMailFailed(int $id, bool $failed): void
+    {
+        $this->db->execute('UPDATE bookings SET mail_failed = ? WHERE id = ?', [$failed, $id]);
     }
 
     /** @param callable(): int $write */

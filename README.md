@@ -41,9 +41,9 @@ Repository: github.com/hengeb/anmeldung
 2. Den Inhalt von `public/` auf den Webspace kopieren, als Dokumentenwurzel der (Sub-)Domain. Die versteckten Dateien `.htaccess` (in `public/` und in `public/app/`) gehören dazu. In Dateiprogrammen dafür versteckte Dateien anzeigen.
 
 3. `config.example.php` nach `config.php` kopieren und ausfüllen:
-   - `app_key`: mindestens 32 zufällige Zeichen, z. B. mit `openssl rand -base64 32`. Eine Änderung macht alle verschickten Links ungültig.
+   - `app_key`: mindestens 32 zufällige Zeichen, z. B. mit `openssl rand -hex 32`. Eine Änderung macht alle verschickten Links ungültig.
    - `setup_token`: schützt die Ersteinrichtung, siehe Schritt 5.
-   - `cron_token`: nur für den Cronjob per URL. Leer bedeutet abgeschaltet.
+   - `cron_token`: nur für den Cronjob per URL, z. B. ebenfalls mit `openssl rand -hex 32`. Leer bedeutet abgeschaltet.
    - `base_url`, `timezone`, `school` (Name, Akzentfarbe, Website, Impressum), `database`, `mail`, `limits`, `trusted_proxies`.
 
    Die Datei `config.php` wird nie überschrieben und ist nicht Teil des Pakets.
@@ -61,7 +61,7 @@ Repository: github.com/hengeb/anmeldung
    oder die URL, mit `cron_token` aus `config.php`:
 
    ```
-   */15 * * * * curl -s https://<Domain>/cron/<cron_token>
+   */15 * * * * curl -fsS https://<Domain>/cron/<cron_token>
    ```
 
    `cron.php` antwortet über den Webserver mit 404 und läuft nur auf der Befehlszeile. Der Cronjob versendet die Erinnerungen und führt die Löschfristen aus. Ohne Cronjob stoßen normale Seitenaufrufe diese Aufgaben höchstens alle 15 Minuten an. Dann ist der Zeitpunkt der Erinnerungen nicht garantiert.
@@ -72,6 +72,7 @@ Repository: github.com/hengeb/anmeldung
    - **Einstellungen**: Klassentypen mit Namen je Sprache (z. B. Regelzweig, Bilingualzweig). Ohne Klassentypen entfällt der Schritt bei den Eltern. Bei nur einem Typ wird er übersprungen. Außerdem Buchungszeitraum, Vorlauf in Stunden (Vorgabe 2) und Löschfrist in Tagen (Vorgabe 60).
    - **Texte**: Willkommenstext, Zusatztext der Bestätigungsmail und Datenschutzhinweise, je Sprache. Eine leere Sprache fällt auf Deutsch zurück und wird als „nicht übersetzt“ markiert.
    - **Termine**: Datum, Startzeit, Endzeit, Dauer, Raum und Klassentypen eingeben. Der Knopf oder die Eingabetaste legt alle Termine im Zeitraum an. Pausen gibt es nicht. Zeiträume werden getrennt angelegt oder Termine danach gelöscht. Vor dem Löschen eines gebuchten Termins erscheint eine Warnung mit dem Namen.
+   - **Einstellungen, Verbindung**: Prüfen, ob dort die eigene öffentliche IP-Adresse steht. Falls nicht, steht ein Proxy davor. Seine Adresse gehört in `trusted_proxies`, sonst teilen sich alle Eltern dieselbe IP-Grenze.
    - **Benutzer**: weitere Benutzer anlegen. Alle Benutzer sind Administratoren. Das Passwort braucht mindestens 12 Zeichen.
 
 ## 4. Aktualisieren

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Anmeldung\Service;
 
-/** Reminders, retention periods and old counters. Paket D. */
+/** Reminders, retention periods and old counters. */
 final readonly class Maintenance
 {
     public const int INTERVAL_MINUTES = 15;
@@ -57,8 +57,12 @@ final readonly class Maintenance
         $this->app->limiter->cleanup($now);
 
         foreach ($this->app->slots->dueForReminder($now) as $slot) {
-            if ($slot->booking !== null && $this->app->bookings->markReminded($slot->booking->id, $now)) {
-                $this->app->notifications->reminder($slot);
+            $id = $slot->booking?->id;
+            if ($id !== null
+                && $this->app->bookings->markReminded($id, $slot->id, $now)
+                && !$this->app->notifications->reminder($slot)
+            ) {
+                $this->app->bookings->unmarkReminded($id, $slot->id, $now);
             }
         }
     }

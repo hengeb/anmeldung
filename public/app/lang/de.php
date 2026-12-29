@@ -60,6 +60,7 @@ return [
     'book.taken' => 'Dieser Termin wurde gerade vergeben. Bitte wählen Sie einen anderen. Ihre Angaben bleiben erhalten.',
     'book.done_title' => 'Ihr Termin ist gebucht',
     'book.done_text' => 'Wir haben Ihnen eine Bestätigung per E-Mail geschickt.',
+    'book.done_mail_failed' => 'Die Bestätigung per E-Mail konnte leider nicht verschickt werden. Ihr Termin ist trotzdem gebucht. Bitte notieren Sie sich die Angaben unten.',
 
     'cancel.title' => 'Termin stornieren?',
     'cancel.text' => 'Der Termin wird sofort für andere Familien freigegeben.',
@@ -84,6 +85,7 @@ return [
     'error.email' => 'Bitte geben Sie eine gültige E-Mail-Adresse ein.',
     'error.phone' => 'Bitte geben Sie eine gültige Telefonnummer ein.',
     'error.form_expired' => 'Das Formular ist abgelaufen. Bitte senden Sie es noch einmal ab.',
+    'error.mail_failed' => 'Die E-Mail konnte nicht verschickt werden. Bitte versuchen Sie es später noch einmal.',
     'error.403.title' => 'Nicht erlaubt',
     'error.403.text' => 'Die Anfrage wurde aus Sicherheitsgründen abgelehnt. Bitte laden Sie die vorherige Seite neu.',
     'error.404.title' => 'Seite nicht gefunden',

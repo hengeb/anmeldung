@@ -14,7 +14,7 @@ final readonly class SlotRepository
 {
     private const string SELECT = <<<'SQL'
         SELECT s.*, b.id AS booking_id, b.category_id, b.guardian_name, b.email, b.phone, b.child_names,
-               b.lang, b.note, b.reminded_at, b.created_at,
+               b.lang, b.note, b.reminded_at, b.created_at, b.mail_failed,
                (SELECT GROUP_CONCAT(sc.category_id ORDER BY sc.category_id)
                   FROM slot_categories sc WHERE sc.slot_id = s.id) AS category_ids
           FROM slots s LEFT JOIN bookings b ON b.slot_id = s.id
@@ -155,17 +155,32 @@ final readonly class SlotRepository
         });
     }
 
+    /** Time and room of a booked slot stay as they are, even if the booking came in at the last moment. False in that case. */
     public function update(
         int $id,
         \DateTimeImmutable $startsAt,
         \DateTimeImmutable $endsAt,
         string $room,
         ?\DateTimeImmutable $bookableFrom,
-    ): void {
-        $this->db->execute(
-            'UPDATE slots SET starts_at = ?, ends_at = ?, room = ?, bookable_from = ? WHERE id = ?',
-            [$startsAt, $endsAt, $room, $bookableFrom, $id],
-        );
+    ): bool {
+        return $this->db->transaction(function () use ($id, $startsAt, $endsAt, $room, $bookableFrom): bool {
+            // The lock makes a concurrent booking wait (foreign key check) until the change is committed.
+            $this->db->one('SELECT id FROM slots WHERE id = ? FOR UPDATE', [$id]);
+            $slot = $this->find($id);
+            if ($slot === null) {
+                return false;
+            }
+            $unchanged = $slot->startsAt == $startsAt && $slot->endsAt == $endsAt && $slot->room === $room;
+            if ($slot->booking !== null && !$unchanged) {
+                return false;
+            }
+            $this->db->execute(
+                'UPDATE slots SET starts_at = ?, ends_at = ?, room = ?, bookable_from = ? WHERE id = ?',
+                [$startsAt, $endsAt, $room, $bookableFrom, $id],
+            );
+
+            return true;
+        });
     }
 
     /** @param list<int> $ids */
@@ -255,6 +270,7 @@ final readonly class SlotRepository
                 note: $row['note'],
                 remindedAt: Database::date($row['reminded_at']),
                 createdAt: new \DateTimeImmutable($row['created_at']),
+                mailFailed: (bool) $row['mail_failed'],
             ),
         );
     }

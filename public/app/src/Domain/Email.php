@@ -8,7 +8,8 @@ final class Email
 {
     public static function isValid(string $email): bool
     {
-        return strlen($email) <= 254 && filter_var($email, FILTER_VALIDATE_EMAIL) !== false;
+        // Quoted local parts and a leading "+" are legal but would bypass normalize().
+        return strlen($email) <= 254 && !str_contains($email, '"') && !str_starts_with($email, '+') && filter_var($email, FILTER_VALIDATE_EMAIL) !== false;
     }
 
     /** Same mailbox, same result: used only for limits and lookups, never for sending. */

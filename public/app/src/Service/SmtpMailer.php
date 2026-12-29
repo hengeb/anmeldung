@@ -8,14 +8,24 @@ use Anmeldung\Config;
 use PHPMailer\PHPMailer\Exception;
 use PHPMailer\PHPMailer\PHPMailer;
 
-final readonly class SmtpMailer implements Mailer
+final class SmtpMailer implements Mailer
 {
-    public function __construct(private Config $config)
+    /** Families and FPM processes wait for the server, so give up early. */
+    private const int TIMEOUT = 10;
+
+    /** After a timeout the remaining mails of this request fail at once instead of waiting again. */
+    private bool $unresponsive = false;
+
+    public function __construct(private readonly Config $config)
     {
     }
 
     public function send(Mail $mail): bool
     {
+        if ($this->unresponsive) {
+            return false;
+        }
+        $startedAt = hrtime(true);
         $settings = $this->config->mail;
         $mailer = new PHPMailer(true);
         try {
@@ -27,7 +37,8 @@ final readonly class SmtpMailer implements Mailer
             $mailer->SMTPAuth = $settings['user'] !== '';
             $mailer->Username = $settings['user'];
             $mailer->Password = $settings['password'];
-            $mailer->Timeout = 15;
+            $mailer->Timeout = self::TIMEOUT;
+            $mailer->getSMTPInstance()->Timelimit = self::TIMEOUT;
             $mailer->CharSet = PHPMailer::CHARSET_UTF8;
             $mailer->XMailer = ' ';
             $mailer->setFrom($settings['from'], $settings['from_name']);
@@ -43,6 +54,8 @@ final readonly class SmtpMailer implements Mailer
         } catch (Exception $error) {
             // The message may contain the recipient, so log only the type of failure.
             error_log('Anmeldung: mail could not be sent (SMTP ' . $mailer->getSMTPInstance()->getError()['smtp_code'] . ')');
+
+            $this->unresponsive = hrtime(true) - $startedAt > self::TIMEOUT * 0.9e9;
 
             return false;
         }

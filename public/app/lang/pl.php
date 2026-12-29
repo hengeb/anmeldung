@@ -60,6 +60,7 @@ return [
     'book.taken' => 'Ten termin został właśnie zajęty. Prosimy wybrać inny. Wpisane dane zostały zachowane.',
     'book.done_title' => 'Termin został zarezerwowany',
     'book.done_text' => 'Wysłaliśmy Państwu potwierdzenie e-mailem.',
+    'book.done_mail_failed' => 'Niestety nie udało się wysłać potwierdzenia e-mailem. Termin jest mimo to zarezerwowany. Prosimy zanotować poniższe dane.',
 
     'cancel.title' => 'Anulować termin?',
     'cancel.text' => 'Termin od razu stanie się dostępny dla innych rodzin.',
@@ -84,6 +85,7 @@ return [
     'error.email' => 'Prosimy podać poprawny adres e-mail.',
     'error.phone' => 'Prosimy podać poprawny numer telefonu.',
     'error.form_expired' => 'Formularz wygasł. Prosimy wysłać go jeszcze raz.',
+    'error.mail_failed' => 'Nie udało się wysłać wiadomości e-mail. Prosimy spróbować później.',
     'error.403.title' => 'Brak dostępu',
     'error.403.text' => 'Żądanie odrzucono ze względów bezpieczeństwa. Prosimy odświeżyć poprzednią stronę.',
     'error.404.title' => 'Nie znaleziono strony',

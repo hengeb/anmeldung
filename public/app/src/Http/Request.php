@@ -54,7 +54,8 @@ final readonly class Request
             $ip = $next;
         }
 
-        return $ip;
+        // IPv4 clients may appear as ::ffff:192.0.2.1
+        return preg_match('/^::ffff:(\d+\.\d+\.\d+\.\d+)$/i', $ip, $match) === 1 ? $match[1] : $ip;
     }
 
     public function isPost(): bool

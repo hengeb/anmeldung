@@ -62,6 +62,7 @@ return [
         lang VARCHAR(8) NOT NULL,
         note TEXT NOT NULL,
         reminded_at DATETIME NULL,
+        mail_failed BOOLEAN NOT NULL DEFAULT 0,
         created_at DATETIME NOT NULL,
         updated_at DATETIME NOT NULL,
         INDEX (email_normalized),

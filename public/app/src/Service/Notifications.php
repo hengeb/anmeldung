@@ -7,7 +7,7 @@ namespace Anmeldung\Service;
 use Anmeldung\Domain\Access;
 use Anmeldung\Domain\Slot;
 
-/** Builds and sends all mails to families, in their language. Paket B. */
+/** Builds and sends all mails to families, in their language. */
 final readonly class Notifications
 {
     public function __construct(private \Anmeldung\App $app)

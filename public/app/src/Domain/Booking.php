@@ -16,6 +16,8 @@ final readonly class Booking
         public string $note,
         public ?\DateTimeImmutable $remindedAt,
         public \DateTimeImmutable $createdAt,
+        /** The last confirmation could not be sent, so the school should call. */
+        public bool $mailFailed = false,
     ) {
     }
 }

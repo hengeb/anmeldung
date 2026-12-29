@@ -4,7 +4,7 @@ Webanwendung, mit der Eltern einen Termin für das Anmeldegespräch an der Schul
 Die Erprobungsstufenleitung verwaltet Termine, Buchungen und Texte selbst.
 Produktiv: https://anmeldung.gymnasium-broich.de · Repo: github.com/hengeb/anmeldung
 
-**Status: in Umsetzung.** Abschnitt 11 (Arbeitspakete) nach der Umsetzung löschen.
+**Status: Version 1 umgesetzt**, noch nicht auf dem Server.
 
 ## 1. Grundsätze
 
@@ -135,7 +135,7 @@ slots          id, starts_at, ends_at, room, bookable_from NULL (= ab Beginn des
                UNIQUE(room, starts_at), INDEX(starts_at)
 slot_categories slot_id → slots, category_id → categories   PK(slot_id, category_id), ON DELETE CASCADE
 bookings       id, slot_id UNIQUE → slots, category_id NULL, guardian_name, email NULL, email_normalized NULL,
-               phone, child_names, lang, note, reminded_at NULL, created_at, updated_at
+               phone, child_names, lang, note, reminded_at NULL, mail_failed, created_at, updated_at
 rate_limits    bucket, window_start, hits                    PK(bucket, window_start)
 ```
 
@@ -164,12 +164,12 @@ rate_limits    bucket, window_start, hits                    PK(bucket, window_s
 - Gemeinsame Template-Variablen: `$t`, `$url`, `$render` (Teiltemplates), `$config`, `$request`, `$csrf`, `$auth`, `$now`, `$nonce`.
 - Neue Sprachfeatures (Pipe, Partial Application, Property Hooks, `clone with`) dort, wo sie den Code klarer machen.
 - Abhängigkeiten: `phpmailer/phpmailer`, `symfony/html-sanitizer`; Entwicklung: PHPUnit, PHPStan (Level 8).
-  Trix 2 und einzelne Tabler-Icons (beide MIT) liegen im Repo. Weitere Abhängigkeiten nur nach Rücksprache.
+  Trix kennt keine Absätze: `admin.js` und `HtmlSanitizer` wandeln Leerzeilen in `<p>` um und zurück. Trix 2 und einzelne Tabler-Icons (beide MIT) liegen im Repo. Weitere Abhängigkeiten nur nach Rücksprache.
 - CSS: eine Datei mit Nesting, `@layer`, Custom Properties, logischen Eigenschaften (wegen Arabisch) und Dark Mode.
   Schrift: `system-ui`, deckt alle Schriftsysteme ohne Download ab. Akzentfarbe aus der Konfiguration (Broich: `#2B5CBC`).
 
 ### Gestaltungsbausteine
-Semantisches HTML zuerst, keine `style`-Attribute (CSP). Klassen, die alle Templates verwenden und Paket E gestaltet:
+Semantisches HTML zuerst, keine `style`-Attribute (CSP). Klassen, die alle Templates verwenden:
 - `card`, `actions` (Knopfreihe), `button` auf Links, `button-secondary`, `button-danger`, `badge` mit `data-kind`
 - `notice` mit `data-kind="info|success|warning|error"`, `visually-hidden`, `honeypot`, `icon`
 - Formularfeld: `<div class="field"><label><input><p class="hint"><p class="error">`, Fehler per `aria-describedby` und
@@ -192,6 +192,8 @@ Eine weitere Sprache ist eine weitere Datei in `lang/`.
 - Admin: Session-Cookie `HttpOnly; Secure; SameSite=Strict`, Session-ID nach Login erneuern, CSRF-Token in jedem Formular,
   Login-Limit pro IP und Benutzername, `password_hash(PASSWORD_DEFAULT)`.
 - `REMOTE_ADDR` verwenden. `X-Forwarded-For` nur, wenn der Absender in `trusted_proxies` steht.
+- Namen nie in URLs: Der Suchbegriff der Terminliste liegt in der Session (`POST /admin/suche`).
+- Scheitert eine Mail, erfährt es die Schule (`BookingService::$undelivered`, `bookings.mail_failed`), Eltern sehen einen Hinweis.
 - Fehler ohne Details anzeigen. Personenbezogene Daten nie ins Log schreiben.
 - E-Mails: Klartext und HTML, über SMTP aus der Konfiguration.
 
@@ -222,31 +224,7 @@ DB-Tests erweitern `tests/DbTestCase.php` (Hilfen: `slot()`, `booking()`, `openB
 - Alle Sprachdateien haben dieselben Schlüssel und Platzhalter.
 - Kompletter Ablauf im Browser bei 320 px und 1280 px, zusätzlich auf Arabisch, ohne externe Requests.
 
-## 11. Arbeitspakete
-
-Der Koordinator (Hauptsitzung) baut das Fundament selbst, weil alle Pakete von dessen Schnittstellen abhängen.
-Danach laufen B bis E parallel. Jede Datei hat genau einen Besitzer.
-
-| Paket | Inhalt | Dateien | Modell |
-|---|---|---|---|
-| A Fundament (fertig) | Docker, Composer, Http, App, Migration, Domain, Repositories, Auth, Csrf, Session, Crypto, LinkToken, RateLimiter, Translator, SmtpMailer, Layouts, `de.php`, Routen, Signaturen der übrigen Services | alles Gemeinsame | Koordinator |
-| B Eltern | Ablauf, BookingService, Notifications, alle Mail-Templates (auch Absage, Verschiebung, Erinnerung), Tests | `Controller/Family`, `templates/family`, `templates/mail`, genannte Services | Sonnet |
-| C Termine | Terminliste, SlotGenerator, Buchungen verwalten, Export, Druck, Tests | `Controller/Admin/{Slot,Booking,Export}*`, `templates/admin/{slots,bookings}` | Sonnet |
-| D Verwaltung | Login, Setup, Benutzer, Texte mit Trix, Einstellungen, Maintenance und Cron, Tests | `Controller/Admin/{Auth,User,Text,Setting,Cron}*`, zugehörige Templates und Services, `assets/{js,trix}` | Sonnet |
-| E Gestaltung | CSS für alle Komponenten anhand einer statischen Musterseite, Icons | `assets/{css,icons}` | Sonnet |
-| F Übersetzung | en, tr, ar, uk, pl aus der fertigen `de.php` | `lang/` außer `de.php` | Sonnet |
-| G README | Installation, Update, Anpassung für andere Schulen | `README.md` | Haiku |
-| H Prüfung | Sicherheit, Nebenläufigkeit, Datenschutz: nur lesen und Befunde melden | – | Opus |
-
-Reihenfolge: A → (B, C, D, E parallel) → (F, G, H parallel) → Koordinator behebt Befunde und nimmt nach Abschnitt 10 ab.
-
-Regeln für Agenten:
-- Auftrag = Paketbuchstabe + diese Datei. Nicht das Altsystem untersuchen, keine eigenen Unteragenten.
-- Nur eigene Dateien ändern. Fehlende Schnittstellen, Klassen oder Textschlüssel im Abschlussbericht nennen, nicht selbst einbauen.
-- Vor Abschluss die eigenen Tests (eigene `TEST_DB`, Endung = Paketbuchstabe) und PHPStan ausführen. Fremde Fehler ignorieren. Bericht höchstens 15 Zeilen, kein Code.
-- Nicht committen, das macht der Koordinator pro Paket.
-
-## 12. Nicht in Version 1
+## 11. Nicht in Version 1
 
 Kalenderdatei (.ics), CSV-Import von Terminen, Rollen und Rechte, Passwort-Reset per Mail, Warteliste.
 

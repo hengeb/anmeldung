@@ -11,10 +11,13 @@ use Anmeldung\Domain\BookingResult;
 use Anmeldung\Domain\Email;
 use Anmeldung\Domain\Slot;
 
-/** All changes to bookings, including the mails they cause. Mails are sent after the database change. Paket B. */
-final readonly class BookingService
+/** All changes to bookings, including the mails they cause. Mails are sent after the database change. */
+final class BookingService
 {
-    public function __construct(private \Anmeldung\App $app)
+    /** @var list<Slot> with the bookings whose family could not be informed, for a warning to the school */
+    public private(set) array $undelivered = [];
+
+    public function __construct(private readonly \Anmeldung\App $app)
     {
     }
 
@@ -55,7 +58,7 @@ final readonly class BookingService
         if ($booked instanceof BookingResult) {
             return $booked;
         }
-        $this->app->notifications->booked($booked);
+        $this->track($booked, $this->app->notifications->booked($booked));
 
         return BookingResult::Booked;
     }
@@ -81,7 +84,7 @@ final readonly class BookingService
         }
         $slot = $this->app->slots->find($slotId);
         if ($slot !== null) {
-            $this->app->notifications->booked($slot);
+            $this->track($slot, $this->app->notifications->booked($slot));
         }
 
         return true;
@@ -94,7 +97,7 @@ final readonly class BookingService
         if ($slot === null || !$this->app->bookings->delete($bookingId)) {
             return false;
         }
-        $this->app->notifications->cancelled($slot, $message);
+        $this->track($slot, $this->app->notifications->cancelled($slot, $message));
 
         return true;
     }
@@ -114,7 +117,7 @@ final readonly class BookingService
         }
         $slot = $this->app->slots->find($newSlotId);
         if ($slot !== null) {
-            $this->app->notifications->moved($old, $slot, $message);
+            $this->track($slot, $this->app->notifications->moved($old, $slot, $message));
         }
 
         return true;
@@ -134,6 +137,20 @@ final readonly class BookingService
         }
 
         return $cancelled;
+    }
+
+    private function track(Slot $slot, bool $sent): void
+    {
+        $booking = $slot->booking;
+        if ($booking === null || $booking->email === null || $slot->startsAt <= $this->app->now) {
+            return;
+        }
+        if (!$sent) {
+            $this->undelivered[] = $slot;
+        }
+        if ($sent === $booking->mailFailed) {
+            $this->app->bookings->setMailFailed($booking->id, !$sent);
+        }
     }
 
     /** @return int 1 if a booking had to be cancelled */
@@ -160,7 +177,7 @@ final readonly class BookingService
             }
         }
         if ($cancelled) {
-            $this->app->notifications->cancelled($slot, $message);
+            $this->track($slot, $this->app->notifications->cancelled($slot, $message));
         }
 
         return (int) $cancelled;

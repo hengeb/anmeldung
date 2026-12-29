@@ -22,7 +22,8 @@ final class ExportTest extends DbTestCase
         self::assertStringContainsString('01.02.2027;08:00;08:20;106;;"\'=HYPERLINK(""x"")";\'@Kind;"\'+49 208 1";a@example.org;Türkçe;', $response->body);
         self::assertStringNotContainsString('frei', $response->body);
         self::assertStringContainsString('attachment', $response->headers['Content-Disposition']);
-        self::assertSame(1, substr_count($this->get('/admin/export.csv', ['q' => 'nichts'])->body, "\r\n"));
+        self::assertSame('/admin?status=booked', $this->post('/admin/suche', ['q' => 'nichts', 'status' => 'booked'])->headers['Location']);
+        self::assertSame(1, substr_count($this->get('/admin/export.csv')->body, "\r\n"));
     }
 
     public function testPrintGroupsByRoomAndRespectsFilter(): void

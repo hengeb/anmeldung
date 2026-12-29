@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Anmeldung\Service;
 
-/** Splits a period into consecutive slots. A shorter rest is dropped. Paket C. */
+/** Splits a period into consecutive slots. A shorter rest is dropped. */
 final class SlotGenerator
 {
     /** @return list<array{\DateTimeImmutable, \DateTimeImmutable}> start and end of each slot */

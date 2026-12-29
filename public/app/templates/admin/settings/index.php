@@ -95,6 +95,12 @@ $nextPosition = $categories === [] ? 1 : max(array_column($categories, 'position
 </section>
 
 <section class="card">
+    <h2>Verbindung</h2>
+    <p>Ihre IP-Adresse aus Sicht der Anwendung: <code><?= e($request->ip) ?></code></p>
+    <p class="hint">Stimmt sie nicht mit Ihrer öffentlichen IP-Adresse überein, tragen Sie sie in der <code>config.php</code> unter <code>trusted_proxies</code> ein. Sonst teilen sich alle Eltern dieselbe Grenze für Anfragen und Buchungen.</p>
+</section>
+
+<section class="card">
     <h2>Cronjob</h2>
     <?php if ($cronActive): ?>
         <p class="notice" data-kind="success">Der Cronjob läuft.</p>

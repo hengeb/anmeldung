@@ -4,6 +4,7 @@
  * @var array<string, mixed> $form
  * @var array<string, string> $errors
  * @var array<string, string> $filter
+ * @var string $search
  * @var list<DateTimeImmutable> $allDays
  * @var array<int, Anmeldung\Domain\Category> $categories
  * @var Anmeldung\Domain\BookingWindow $window
@@ -28,7 +29,8 @@ $names = static fn (array $ids): string => implode(', ', array_map(static fn (in
     </form>
 </details>
 
-<form method="get" action="/admin" class="toolbar no-print">
+<form method="post" action="/admin/suche" class="toolbar no-print">
+    <?= $csrf->field() ?>
     <div class="field">
         <label for="tag">Tag</label>
         <select id="tag" name="tag">
@@ -59,11 +61,11 @@ $names = static fn (array $ids): string => implode(', ', array_map(static fn (in
     </div>
     <div class="field">
         <label for="q">Suche</label>
-        <input type="search" id="q" name="q" value="<?= e($filter['q'] ?? '') ?>">
+        <input type="search" id="q" name="q" value="<?= e($search) ?>">
     </div>
     <label><input type="checkbox" name="alle" value="1" <?= isset($filter['alle']) ? 'checked' : '' ?>> auch vergangene</label>
     <button>Filtern</button>
-    <a href="/admin">Zurücksetzen</a>
+    <button class="button-secondary" name="reset" value="1">Zurücksetzen</button>
 </form>
 
 <p class="actions no-print">
@@ -131,6 +133,7 @@ $names = static fn (array $ids): string => implode(', ', array_map(static fn (in
                 [$kind, $status] = match (true) {
                     $booking !== null => ['success', 'gebucht'],
                     $slot->startsAt <= $now => ['', 'vergangen'],
+                    $categories !== [] && $slot->categoryIds === [] => ['error', 'kein Klassentyp, nicht buchbar'],
                     $release === null => ['warning', 'kein Buchungszeitraum'],
                     $release > $now => ['warning', 'buchbar ab ' . $release->format('d.m.Y, H:i')],
                     default => ['info', 'frei'],
@@ -146,6 +149,7 @@ $names = static fn (array $ids): string => implode(', ', array_map(static fn (in
                         <td data-label="Buchung"></td>
                     <?php else: ?>
                         <td data-label="Buchung">
+                            <?php if ($booking->mailFailed): ?><span class="badge" data-kind="error">Bestätigung nicht zugestellt, bitte anrufen</span><br><?php endif ?>
                             <strong><?= e($booking->data->childNames) ?></strong><br>
                             <?= e($booking->data->guardianName) ?><br>
                             <?= e($booking->data->phone) ?>

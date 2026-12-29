@@ -47,7 +47,9 @@ final readonly class HomeController extends Controller
         }
         $mailbox = Email::normalize($email);
         if ($this->app->limiter->hit('link-email', $mailbox, $limits['links_per_email_and_hour'], 3600, $this->app->now)) {
-            $this->app->notifications->link(new Access($email, $t->lang));
+            if (!$this->app->notifications->link(new Access($email, $t->lang))) {
+                return $this->home($email, 'error.mail_failed');
+            }
         }
 
         return $this->sent($email);

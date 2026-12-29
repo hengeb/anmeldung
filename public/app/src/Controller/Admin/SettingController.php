@@ -67,7 +67,11 @@ final readonly class SettingController extends Controller
             return $this->view(['category' => 'Bitte geben Sie den deutschen Namen an.'], $request->post, $id ?? 0);
         }
         if ($id === null) {
+            $isFirst = $this->app->categories->all() === [];
             $this->app->categories->insert($position, $names);
+            if ($isFirst && $this->app->slots->days($this->app->now) !== []) {
+                $this->flash('Bestehende Termine haben noch keinen Klassentyp und sind deshalb nicht buchbar. Bitte weisen Sie ihnen in der Terminliste einen zu.', 'warning');
+            }
         } else {
             $this->app->categories->update($id, $position, $names);
         }

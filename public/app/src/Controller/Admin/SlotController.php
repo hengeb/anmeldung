@@ -167,13 +167,35 @@ final readonly class SlotController extends Controller
             return $this->editPage($slot, $form, $errors, 422);
         }
 
-        $this->app->db->transaction(function () use ($id, $start, $end, $form, $bookableFrom): void {
-            $this->app->slots->update($id, $start, $end, $form['room'], $bookableFrom);
-            $this->app->slots->setCategories([$id], $form['categories']);
-        });
+        if (!$this->app->slots->update($id, $start, $end, $form['room'], $bookableFrom)) {
+            $this->flash('Der Termin wurde inzwischen gebucht oder gelöscht und daher nicht geändert.', 'error');
+
+            return Response::redirect('/admin');
+        }
+        $this->app->slots->setCategories([$id], $form['categories']);
         $this->flash('Der Termin wurde gespeichert.');
 
         return Response::redirect('/admin');
+    }
+
+    /** Names must not appear in URLs and server logs, so the search term lives in the session. */
+    public function search(Request $request): Response
+    {
+        if ($request->str('reset') !== '') {
+            $this->app->session->set('slot_search', '');
+
+            return Response::redirect('/admin');
+        }
+        $this->app->session->set('slot_search', mb_substr($request->str('q'), 0, 100));
+
+        return Response::redirect(self::listUrl(http_build_query(self::filterParams($request))));
+    }
+
+    private static function searchTerm(App $app): string
+    {
+        $term = $app->session->get('slot_search');
+
+        return is_string($term) ? $term : '';
     }
 
     /**
@@ -184,7 +206,7 @@ final readonly class SlotController extends Controller
     public static function filterParams(Request $request): array
     {
         return array_filter(
-            array_combine($keys = ['tag', 'typ', 'status', 'q', 'alle'], array_map($request->str(...), $keys)),
+            array_combine($keys = ['tag', 'typ', 'status', 'alle'], array_map($request->str(...), $keys)),
             static fn (string $value): bool => $value !== '',
         );
     }
@@ -203,7 +225,7 @@ final readonly class SlotController extends Controller
                 'free', 'unreleased' => 'free',
                 default => null,
             },
-            search: $request->str('q'),
+            search: self::searchTerm($app),
         ));
         if ($status !== 'unreleased') {
             return $slots;
@@ -242,6 +264,7 @@ final readonly class SlotController extends Controller
         $taken = 0;
         if ($confirmed) {
             $this->app->booking->deleteSlots($ids, mb_substr($request->str('message'), 0, 2000));
+            $this->warnUndelivered();
         } else {
             foreach ($ids as $id) {
                 try {
@@ -286,8 +309,11 @@ final readonly class SlotController extends Controller
                 $skipped[] = "$label (Überschneidung)";
                 continue;
             }
-            $this->app->slots->update($slot->id, $slot->startsAt, $slot->endsAt, $room, $slot->bookableFrom);
-            $changed++;
+            if ($this->app->slots->update($slot->id, $slot->startsAt, $slot->endsAt, $room, $slot->bookableFrom)) {
+                $changed++;
+            } else {
+                $skipped[] = "$label (inzwischen gebucht)";
+            }
         }
         if ($changed > 0) {
             $this->flash("Raum bei $changed Termin(en) geändert.");
@@ -372,6 +398,7 @@ final readonly class SlotController extends Controller
             'form' => $form,
             'errors' => $errors,
             'filter' => self::filterParams($request),
+            'search' => self::searchTerm($this->app),
             'allDays' => $this->app->slots->days($request->str('alle') === '' ? $this->app->now->setTime(0, 0) : null),
             'categories' => $this->app->categories->all(),
             'window' => $this->app->settings->bookingWindow(),

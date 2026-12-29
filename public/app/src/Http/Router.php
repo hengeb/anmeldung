@@ -33,6 +33,7 @@ final readonly class Router
 
         ['GET', '/admin', Admin\SlotController::class, 'index'],
         ['POST', '/admin/termine', Admin\SlotController::class, 'create'],
+        ['POST', '/admin/suche', Admin\SlotController::class, 'search'],
         ['POST', '/admin/termine/aktion', Admin\SlotController::class, 'bulk'],
         ['GET', '/admin/termine/{id}', Admin\SlotController::class, 'edit'],
         ['POST', '/admin/termine/{id}', Admin\SlotController::class, 'update'],

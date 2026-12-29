@@ -36,6 +36,9 @@ final readonly class Config
         if (strlen($values['app_key']) < 32) {
             throw new \RuntimeException('config.php: app_key muss mindestens 32 Zeichen lang sein.');
         }
+        if (preg_match('/^[A-Za-z0-9_-]*$/D', $values['cron_token']) !== 1) {
+            throw new \RuntimeException('config.php: cron_token darf nur Buchstaben, Ziffern, _ und - enthalten.');
+        }
         if (preg_match('/^#[0-9a-f]{6}$/i', $values['school']['accent_color']) !== 1) {
             throw new \RuntimeException('config.php: accent_color muss die Form #RRGGBB haben.');
         }

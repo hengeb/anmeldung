@@ -60,6 +60,7 @@ return [
     'book.taken' => 'Someone has just taken this appointment. Please choose another one. Your details have been kept.',
     'book.done_title' => 'Your appointment is booked',
     'book.done_text' => 'We have sent you a confirmation by email.',
+    'book.done_mail_failed' => 'Unfortunately, the confirmation email could not be sent. Your appointment is still booked. Please write down the details below.',
 
     'cancel.title' => 'Cancel this appointment?',
     'cancel.text' => 'The appointment will be offered to other families straight away.',
@@ -84,6 +85,7 @@ return [
     'error.email' => 'Please enter a valid email address.',
     'error.phone' => 'Please enter a valid phone number.',
     'error.form_expired' => 'The form has expired. Please send it again.',
+    'error.mail_failed' => 'The email could not be sent. Please try again later.',
     'error.403.title' => 'Not allowed',
     'error.403.text' => 'The request was refused for security reasons. Please reload the previous page.',
     'error.404.title' => 'Page not found',

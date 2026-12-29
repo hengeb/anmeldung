@@ -11,9 +11,13 @@ final class RecordingMailer implements Mailer
 {
     /** @var list<Mail> */
     public array $sent = [];
+    public bool $fails = false;
 
     public function send(Mail $mail): bool
     {
+        if ($this->fails) {
+            return false;
+        }
         $this->sent[] = $mail;
 
         return true;

@@ -66,7 +66,14 @@ final readonly class UserController extends Controller
             throw HttpError::forbidden();
         }
         $user = $this->app->users->find($id) ?? throw HttpError::notFound();
-        $this->app->users->delete($id);
+        $this->app->db->locked('users', function () use ($id): void {
+            // Two admins deleting each other at the same time must not leave the system without an account.
+            $own = $this->app->auth->user()->id ?? 0;
+            if ($this->app->users->find($own) === null) {
+                throw HttpError::forbidden();
+            }
+            $this->app->users->delete($id);
+        });
         $this->flash("Benutzer „{$user->username}“ wurde gelöscht.");
 
         return Response::redirect('/admin/benutzer');

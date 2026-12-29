@@ -17,8 +17,8 @@ $logo = $config->brandingUrl('logo');
 $favicon = $config->brandingUrl('favicon');
 $query = array_filter($request->query, is_string(...));
 unset($query['lang']);
-// "/link" only answers POST requests.
-$languagePath = $request->path === '/link' ? '/' : $request->path;
+// "/link" only answers POST requests. Unusual paths (error pages) could be read as links to other hosts.
+$languagePath = $request->path !== '/link' && preg_match('#^/[\w/-]*$#D', $request->path) === 1 ? $request->path : '/';
 ?>
 <!DOCTYPE html>
 <html lang="<?= e($t->lang) ?>" dir="<?= e($t->direction()) ?>">

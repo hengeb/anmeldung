@@ -79,8 +79,8 @@ final class CoreDbTest extends DbTestCase
         self::assertSame([], $this->app->slots->dueForReminder(new \DateTimeImmutable('2027-01-31 07:59')));
         $now = new \DateTimeImmutable('2027-01-31 08:00');
         self::assertSame([$due], array_column($this->app->slots->dueForReminder($now), 'id'));
-        self::assertTrue($this->app->bookings->markReminded($dueBooking, $now));
-        self::assertFalse($this->app->bookings->markReminded($dueBooking, $now));
+        self::assertTrue($this->app->bookings->markReminded($dueBooking, $due, $now));
+        self::assertFalse($this->app->bookings->markReminded($dueBooking, $due, $now));
         self::assertSame([], $this->app->slots->dueForReminder($now));
 
         $this->app->slots->deleteEndedBefore(new \DateTimeImmutable('2027-02-02'));
@@ -117,9 +117,10 @@ final class CoreDbTest extends DbTestCase
         self::assertNull($this->app->auth->user());
 
         for ($i = 0; $i < 10; $i++) {
-            self::assertFalse($this->app->auth->login('leitung', 'falsch', "10.0.0.$i"));
+            self::assertFalse($this->app->auth->login('leitung', 'falsch', '10.0.0.99'));
         }
         self::assertFalse($this->app->auth->login('leitung', 'ein-neues-passwort', '10.0.0.99'));
+        self::assertTrue($this->app->auth->login('leitung', 'ein-neues-passwort', '10.0.0.1'), 'other networks are not locked out');
         $this->at('2027-01-10 12:16');
         self::assertTrue($this->app->auth->login('leitung', 'ein-neues-passwort', '10.0.0.99'));
     }
