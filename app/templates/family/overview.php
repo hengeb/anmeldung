@@ -4,6 +4,7 @@
  * @var Closure(string, array<string, mixed>=): string $url
  * @var Closure(string, array<string, mixed>=): string $render
  * @var string $token
+ * @var bool $isTest bookable only because the address belongs to an admin
  * @var string $email
  * @var list<Anmeldung\Domain\Slot> $slots
  * @var array<int, Anmeldung\Domain\Category> $categories
@@ -40,6 +41,7 @@ use Anmeldung\Domain\BookingPhase;
     <?php endif ?>
 </section>
 <?php endforeach ?>
+<?php if ($isTest): ?><div class="notice" data-kind="warning"><p><?= e($t('phase.test')) ?></p></div><?php endif ?>
 <?php if ($limitReached): ?>
     <div class="notice" data-kind="info"><p><?= e($t('overview.limit')) ?></p></div>
 <?php elseif ($phase === BookingPhase::Open): ?>

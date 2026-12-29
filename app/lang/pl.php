@@ -30,6 +30,7 @@ return [
     'phase.next_release' => 'Kolejne terminy będzie można rezerwować od: {date}, godz. {time}.',
     'phase.ended' => 'Okres rezerwacji się zakończył.',
     'phase.paused' => 'Rezerwacja jest chwilowo niemożliwa. Prosimy spróbować później.',
+    'phase.test' => 'Rezerwacja testowa: rezerwacja jest możliwa tylko dlatego, że Państwa adres e-mail należy do administracji szkoły. Dla rodziców rezerwacja jest obecnie zamknięta. Termin zostanie naprawdę zajęty, prosimy odwołać go po teście.',
 
     'link_sent.title' => 'Prosimy sprawdzić swoją pocztę',
     'link_sent.text' => 'Wysłaliśmy wiadomość na adres {email}. Aby przejść dalej, prosimy otworzyć link w wiadomości. Jest on ważny 24 godziny.',

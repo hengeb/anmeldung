@@ -30,6 +30,7 @@ return [
     'phase.next_release' => 'More appointments can be booked from {date}, {time}.',
     'phase.ended' => 'The booking period has ended.',
     'phase.paused' => 'Booking is not possible at the moment. Please try again later.',
+    'phase.test' => 'Test booking: you can only book because your email address belongs to the school’s administration. Booking is currently closed for families. The appointment is really taken, so please cancel it after the test.',
 
     'link_sent.title' => 'Please check your inbox',
     'link_sent.text' => 'We have sent an email to {email}. Open the link in the email to continue. The link is valid for 24 hours.',

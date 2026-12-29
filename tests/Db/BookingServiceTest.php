@@ -27,7 +27,7 @@ final class BookingServiceTest extends DbTestCase
         self::assertSame(BookingResult::Booked, $this->book('b@example.org'));
         self::assertSame(BookingResult::SlotUnavailable, $this->book('c@example.org'));
         self::assertCount(2, $this->mailer->sent);
-        self::assertSame(BookingPhase::Full, $this->app->booking->phase());
+        self::assertSame(BookingPhase::Full, $this->app->booking->phase(new Access('eltern@example.org', 'de')));
     }
 
     public function testSlotTakenOverAnotherConnectionIsNotBookedTwice(): void

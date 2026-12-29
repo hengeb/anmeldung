@@ -34,6 +34,8 @@ und es gibt keine „vergessenen Bestätigungen“, bei denen Eltern sich fälsc
    - im Zeitraum, nichts frei: „Es sind aktuell alle Termine belegt, bitte schauen Sie später noch einmal.“
      Falls Termine mit späterer Freischaltung existieren, zusätzlich: „Weitere Termine ab …“
    - danach: „Der Buchungszeitraum ist beendet.“ · pausiert: „Die Buchung ist vorübergehend nicht möglich.“
+   Benutzer der Verwaltung können mit ihrer eigenen Adresse zum Testen auch vor und nach dem Buchungszeitraum buchen, mit Hinweis auf jeder Seite
+   (`BookingService::isTest`). Pause, „buchbar ab“ und alle Grenzen gelten auch für sie.
    Das E-Mail-Feld bleibt immer nutzbar, damit Eltern ihre Buchungen auch außerhalb des Zeitraums ansehen und stornieren können.
 2. **Link anfordern** `POST /link`: Antwort immer gleich, egal ob die Adresse bekannt ist.
 3. **Zugangslink** `GET /t/{token}`: GET ändert nie Daten (Mailscanner rufen Links vorab auf).
@@ -63,6 +65,7 @@ Einzelheiten:
 | Buchung nur mit Link aus dem eigenen Postfach | immer |
 | Künftige Buchungen pro normalisierter Adresse (`+tag` entfernt, bei Gmail auch Punkte) | 4 |
 | Link-Mails pro Adresse und Stunde | 3 |
+| Link-Mails pro Adresse und Tag | 20 |
 | Link-Anfragen pro IP und Stunde (IPv6: /64, großzügig wegen Mobilfunk-NAT) | 40 |
 | Buchungen pro IP und Tag | 30 |
 | Honeypot-Feld und signierter Zeitstempel (mindestens 2 s) im Link-Formular | immer |

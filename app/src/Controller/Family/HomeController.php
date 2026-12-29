@@ -46,7 +46,9 @@ final readonly class HomeController extends Controller
             throw HttpError::tooManyRequests();
         }
         $mailbox = Email::normalize($email);
-        if ($this->app->limiter->hit('link-email', $mailbox, $limits['links_per_email_and_hour'], 3600, $this->app->now)) {
+        if ($this->app->limiter->hit('link-email', $mailbox, $limits['links_per_email_and_hour'], 3600, $this->app->now)
+            && $this->app->limiter->hit('link-email-day', $mailbox, $limits['links_per_email_and_day'], 86400, $this->app->now)
+        ) {
             if (!$this->app->notifications->link(new Access($email, $t->lang))) {
                 return $this->home($email, 'error.mail_failed');
             }

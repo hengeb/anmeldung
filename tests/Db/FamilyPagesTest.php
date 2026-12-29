@@ -53,6 +53,28 @@ final class FamilyPagesTest extends DbTestCase
         self::assertSame(429, $send(['email' => 'last@example.org'])->status);
     }
 
+    public function testLinkMailsPerDayAreLimited(): void
+    {
+        $send = function (string $time): void {
+            $this->at($time);
+            $stamp = $this->app->crypto->seal('link-form', ['at' => $this->app->now->getTimestamp() - 10], $this->app->now->modify('+1 hour'));
+            for ($i = 0; $i < 4; $i++) {
+                self::assertSame(200, $this->post('/link', ['email' => 'eltern@example.org', 'stamp' => $stamp])->status);
+            }
+        };
+
+        for ($hour = 0; $hour < 6; $hour++) {
+            $send("2027-01-10 1$hour:00");
+        }
+        // Attempts above the hourly limit do not count for the day.
+        self::assertCount(18, $this->mailer->sent);
+        $send('2027-01-10 16:00');
+        $send('2027-01-10 17:00');
+        self::assertCount(20, $this->mailer->sent);
+        $send('2027-01-11 08:00');
+        self::assertCount(23, $this->mailer->sent);
+    }
+
     public function testInvalidTokenIsGone(): void
     {
         self::assertSame(410, $this->get('/t/abc')->status);
@@ -99,6 +121,44 @@ final class FamilyPagesTest extends DbTestCase
         self::assertSame($this->path(), strtok($done->headers['Location'] ?? '', '?'));
         self::assertStringContainsString('Ihr Termin ist gebucht', $this->get($this->path(), ['booked' => '1'])->body);
         self::assertCount(1, $this->mailer->sent);
+    }
+
+    public function testAdminMayBookOutsideThePeriodForTesting(): void
+    {
+        $slot = $this->slot('2027-02-01 08:00');
+        $this->slot('2027-02-01 09:00', bookableFrom: '2027-01-20');
+        $link = $this->path();
+        $form = ['slot' => '2027-02-01T08:00', 'guardian_name' => 'Kim', 'phone' => '0208 1', 'child_names' => 'Alex', 'action' => 'confirm'];
+        $period = new BookingWindow(new \DateTimeImmutable('2027-01-15'), new \DateTimeImmutable('2027-01-25'));
+        $this->app->settings->setBookingWindow($period);
+
+        // Families cannot, not even with a direct POST.
+        self::assertStringNotContainsString('Testbuchung', $this->get("$link/buchen")->body);
+        $this->post("$link/buchen", $form);
+        self::assertNull($this->app->slots->find($slot)?->booking);
+
+        $this->app->users->insert('Eltern@example.org', $this->app->now);
+        self::assertStringContainsString('Testbuchung', $this->get($link)->body);
+        $page = $this->get("$link/buchen")->body;
+        self::assertStringContainsString('Testbuchung', $page);
+        self::assertStringContainsString('08:00', $page);
+        self::assertStringNotContainsString('09:00', $page);
+        self::assertStringNotContainsString('Testbuchung', $this->get('/')->body);
+        self::assertSame(303, $this->post("$link/buchen", $form)->status);
+        self::assertNotNull($this->app->slots->find($slot)?->booking);
+
+        // No notice while everybody can book. After the period it is a test again. Pausing stops tests, too.
+        $this->at('2027-01-20 12:00');
+        $token = $this->app->links->create(new Access('eltern@example.org', 'de'), $this->app->now->modify('+10 days'));
+        $page = $this->get("/t/$token/buchen")->body;
+        self::assertStringContainsString('09:00', $page);
+        self::assertStringNotContainsString('Testbuchung', $page);
+        $this->at('2027-01-26 12:00');
+        $page = $this->get("/t/$token/buchen")->body;
+        self::assertStringContainsString('09:00', $page);
+        self::assertStringContainsString('Testbuchung', $page);
+        $this->app->settings->setBookingWindow(new BookingWindow($period->start, null, paused: true));
+        self::assertStringNotContainsString('09:00', $this->get("/t/$token/buchen")->body);
     }
 
     public function testTakenTimeKeepsDetails(): void

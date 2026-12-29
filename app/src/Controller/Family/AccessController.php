@@ -31,7 +31,7 @@ final readonly class AccessController extends Controller
             return $this->invalidLink();
         }
         $slots = $this->upcoming($access);
-        $phase = $this->app->booking->phase();
+        $phase = $this->app->booking->phase($access);
 
         return $this->page('family/overview', $this->app->translator()('overview.title'), [
             'token' => $token,
@@ -39,7 +39,7 @@ final readonly class AccessController extends Controller
             'slots' => $slots,
             'categories' => $this->app->categories->all(),
             'phase' => $phase,
-            ...$this->phaseDetails($phase),
+            ...$this->phaseDetails($phase, $access),
             'limitReached' => count($slots) >= $this->app->config->limits['bookings_per_email'],
             'booked' => $request->str('booked') === '1' && $slots !== [],
             'cancelled' => $request->str('cancelled') === '1',
@@ -124,7 +124,7 @@ final readonly class AccessController extends Controller
             return $this->backToOverview($request, $token);
         }
         $t = $this->app->translator();
-        $window = $this->app->settings->bookingWindow();
+        $window = $this->app->booking->window($access);
         $all = $this->app->slots->bookable($window, $this->app->now);
         if ($all === []) {
             $phase = $window->phase($this->app->now, false);
@@ -132,10 +132,11 @@ final readonly class AccessController extends Controller
             return $this->page('family/book_closed', $t('book.title'), [
                 'token' => $token,
                 'phase' => $phase,
-                ...$this->phaseDetails($phase),
+                ...$this->phaseDetails($phase, $access),
             ]);
         }
 
+        $isTest = $this->app->booking->isTest($access);
         $posted = $request->isPost();
         $back = $request->str('back');
         $selection = ['category' => $request->str('category'), 'slot' => $request->str('slot')];
@@ -148,9 +149,10 @@ final readonly class AccessController extends Controller
         $categories = $this->app->categories->all();
         $steps = [...(count($categories) > 1 ? ['category'] : []), 'slot', 'details', 'review'];
         // $selection by reference: the category is filled in below.
-        $view = function (string $step, array $more = [], int $status = 200) use ($t, $token, $steps, &$selection, $data, $posted): Response {
+        $view = function (string $step, array $more = [], int $status = 200) use ($t, $token, $isTest, $steps, &$selection, $data, $posted): Response {
             return $this->page('family/book', $t('book.title'), [
                 'token' => $token,
+                'isTest' => $isTest,
                 'step' => $step,
                 'steps' => $steps,
                 'selection' => $selection,
@@ -233,11 +235,12 @@ final readonly class AccessController extends Controller
     }
 
     /** @return array<string, mixed> what family/phase needs besides the phase */
-    private function phaseDetails(BookingPhase $phase): array
+    private function phaseDetails(BookingPhase $phase, Access $access): array
     {
-        $window = $this->app->settings->bookingWindow();
+        $window = $this->app->booking->window($access);
 
         return [
+            'isTest' => $this->app->booking->isTest($access),
             'window' => $window,
             'nextRelease' => $phase === BookingPhase::Full ? $this->app->slots->nextRelease($window, $this->app->now) : null,
         ];

@@ -30,6 +30,7 @@ return [
     'phase.next_release' => 'Weitere Termine können ab {date}, {time} Uhr gebucht werden.',
     'phase.ended' => 'Der Buchungszeitraum ist beendet.',
     'phase.paused' => 'Die Buchung ist vorübergehend nicht möglich. Bitte versuchen Sie es später noch einmal.',
+    'phase.test' => 'Testbuchung: Sie können nur buchen, weil Ihre E-Mail-Adresse zur Verwaltung gehört. Für Eltern ist die Buchung zurzeit geschlossen. Der Termin wird wirklich belegt, bitte stornieren Sie ihn nach dem Test.',
 
     'link_sent.title' => 'Bitte sehen Sie in Ihr Postfach',
     'link_sent.text' => 'Wir haben eine E-Mail an {email} geschickt. Öffnen Sie den Link darin, um fortzufahren. Er ist 24 Stunden gültig.',

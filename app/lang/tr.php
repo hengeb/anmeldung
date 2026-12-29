@@ -30,6 +30,7 @@ return [
     'phase.next_release' => 'Yeni randevuların açılacağı zaman: {date}, saat {time}.',
     'phase.ended' => 'Randevu alma süresi sona erdi.',
     'phase.paused' => 'Şu anda randevu alınamıyor. Lütfen daha sonra tekrar deneyin.',
+    'phase.test' => 'Deneme randevusu: Yalnızca e-posta adresiniz okul yönetimine ait olduğu için randevu alabiliyorsunuz. Aileler için randevu alma şu anda kapalı. Randevu gerçekten ayrılır, lütfen denemeden sonra iptal edin.',
 
     'link_sent.title' => 'Lütfen gelen kutunuza bakın',
     'link_sent.text' => '{email} adresine bir e-posta gönderdik. Devam etmek için e-postadaki bağlantıyı açın. Bağlantı 24 saat geçerlidir.',

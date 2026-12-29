@@ -8,6 +8,7 @@ use Anmeldung\Domain\Access;
 use Anmeldung\Domain\BookingData;
 use Anmeldung\Domain\BookingPhase;
 use Anmeldung\Domain\BookingResult;
+use Anmeldung\Domain\BookingWindow;
 use Anmeldung\Domain\Email;
 use Anmeldung\Domain\Slot;
 
@@ -21,9 +22,26 @@ final class BookingService
     {
     }
 
-    public function phase(): BookingPhase
+    /** Outside the booking period, admins may still book with their own address to try things out. */
+    public function isTest(Access $access): bool
     {
         $window = $this->app->settings->bookingWindow();
+
+        return (!$window->hasStarted($this->app->now) || $window->hasEnded($this->app->now))
+            && $this->app->users->findByEmail($access->email) !== null;
+    }
+
+    /** The booking window as it applies to this person. */
+    public function window(Access $access): BookingWindow
+    {
+        $window = $this->app->settings->bookingWindow();
+
+        return $this->isTest($access) ? $window->withoutPeriod() : $window;
+    }
+
+    public function phase(Access $access): BookingPhase
+    {
+        $window = $this->window($access);
 
         return $window->phase($this->app->now, $this->app->slots->bookable($window, $this->app->now) !== []);
     }
@@ -43,7 +61,7 @@ final class BookingService
             if (count($this->app->slots->upcomingByEmail($email, $this->app->now)) >= $this->app->config->limits['bookings_per_email']) {
                 return BookingResult::LimitReached;
             }
-            $window = $this->app->settings->bookingWindow();
+            $window = $this->window($access);
             foreach ($this->app->slots->bookable($window, $this->app->now, $categoryId) as $slot) {
                 if ($slot->startsAt == $startsAt
                     && $this->app->bookings->insert($slot->id, $categoryId, $data, $access->email, $access->lang, '', $this->app->now) !== null

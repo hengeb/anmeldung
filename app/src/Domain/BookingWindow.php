@@ -30,6 +30,12 @@ final readonly class BookingWindow
         return !$this->paused && $this->hasStarted($now) && !$this->hasEnded($now);
     }
 
+    /** The same rules without start and end, for test bookings by the school. */
+    public function withoutPeriod(): self
+    {
+        return new self(new \DateTimeImmutable('2000-01-01'), null, $this->paused, $this->leadHours);
+    }
+
     public function phase(\DateTimeImmutable $now, bool $hasBookableSlots): BookingPhase
     {
         return match (true) {

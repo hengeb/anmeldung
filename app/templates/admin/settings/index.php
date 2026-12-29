@@ -30,6 +30,7 @@ $error = static fn (string $field): string => isset($errors[$field])
         <div><dt>Vorlauf</dt><dd><?= $window->leadHours ?> Stunden</dd></div>
         <div><dt>Löschfrist</dt><dd><?= e($retentionDays) ?> Tage</dd></div>
     </dl>
+    <p class="hint">Zum Testen können Benutzer der Verwaltung mit ihrer eigenen E-Mail-Adresse auch außerhalb des Buchungszeitraums buchen.</p>
     <p class="actions"><button type="button" command="show-modal" commandfor="booking-dialog"><?= icon('edit') ?>Ändern</button></p>
 </section>
 

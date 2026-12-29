@@ -6,6 +6,7 @@
  * @var Closure(string, array<string, mixed>=): string $url
  * @var Closure(string, array<string, mixed>=): string $render
  * @var string $token
+ * @var bool $isTest bookable only because the address belongs to an admin
  * @var 'category'|'slot'|'details'|'review' $step
  * @var list<string> $steps
  * @var array{category: string, slot: string} $selection
@@ -46,6 +47,7 @@ $backLink = $previous === null
 ?>
 <p class="step"><?= e($t('book.step', ['step' => $index + 1, 'total' => count($steps)])) ?></p>
 <h1><?= e($t("book.$step")) ?></h1>
+<?php if ($isTest): ?><div class="notice" data-kind="warning"><p><?= e($t('phase.test')) ?></p></div><?php endif ?>
 <?php if ($notice !== null): ?><div class="notice" data-kind="warning" role="alert"><p><?= e($t($notice)) ?></p></div><?php endif ?>
 
 <?php if ($choosing): ?>

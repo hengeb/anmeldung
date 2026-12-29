@@ -35,6 +35,7 @@ final readonly class Config
         'limits' => [
             'bookings_per_email' => 4,
             'links_per_email_and_hour' => 3,
+            'links_per_email_and_day' => 20,
             'links_per_ip_and_hour' => 40,
             'bookings_per_ip_and_day' => 30,
         ],
@@ -45,7 +46,7 @@ final readonly class Config
      * @param array{name: string, accent_color: string, logo: string, favicon: string, website: string, imprint_url: string} $school
      * @param array{host: string, port: int, name: string, user: string, password: string} $database
      * @param array{host: string, port: int, encryption: string, user: string, password: string, from: string, from_name: string, reply_to: string} $mail
-     * @param array{bookings_per_email: int, links_per_email_and_hour: int, links_per_ip_and_hour: int, bookings_per_ip_and_day: int} $limits
+     * @param array{bookings_per_email: int, links_per_email_and_hour: int, links_per_email_and_day: int, links_per_ip_and_hour: int, bookings_per_ip_and_day: int} $limits
      * @param list<string> $trustedProxies
      */
     private function __construct(

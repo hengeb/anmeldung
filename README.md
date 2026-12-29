@@ -138,6 +138,7 @@ Die Grenzen stehen im Abschnitt `limits` von `config.php`. Die Vorgaben sind:
 
 - `bookings_per_email` (4): künftige Buchungen pro normalisierter Adresse.
 - `links_per_email_and_hour` (3): Link-Mails pro Adresse und Stunde.
+- `links_per_email_and_day` (20): Link-Mails pro Adresse und Tag.
 - `links_per_ip_and_hour` (40): Link-Anfragen pro IP und Stunde.
 - `bookings_per_ip_and_day` (30): Buchungen pro IP und Tag.
 

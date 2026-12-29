@@ -46,6 +46,7 @@ return [
     'limits' => [
         'bookings_per_email' => 4,
         'links_per_email_and_hour' => 3,
+        'links_per_email_and_day' => 20,
         'links_per_ip_and_hour' => 40,
         'bookings_per_ip_and_day' => 30,
     ],
