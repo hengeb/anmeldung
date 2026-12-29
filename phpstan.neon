@@ -1,4 +1,4 @@
 parameters:
     level: 8
     paths: [public/app/src, tests]
-    bootstrapFiles: [public/app/vendor/autoload.php]
+    bootstrapFiles: [public/app/autoload.php]

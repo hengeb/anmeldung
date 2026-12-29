@@ -120,6 +120,8 @@ public/                ← Inhalt dieses Ordners auf den Server kopieren
   assets/              css/, js/, icons/, trix/, img/
   app/
     .htaccess          Require all denied
+    autoload.php       lädt vendor/, helpers.php und die Klassen aus src/. Nicht über Composer, weil der den Ordnernamen
+                       „public“ fest eintragen würde, der auf dem Server anders heißt
     src/               PSR-4 Anmeldung\
     templates/         *.php
     lang/              de.php en.php tr.php ar.php uk.php pl.php

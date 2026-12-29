@@ -10,6 +10,6 @@ if (!is_file($config) || !is_file(__DIR__ . '/app/vendor/autoload.php')) {
     exit('Die Anwendung ist noch nicht eingerichtet (config.php oder app/vendor fehlt).');
 }
 
-require __DIR__ . '/app/vendor/autoload.php';
+require __DIR__ . '/app/autoload.php';
 
 Anmeldung\App::fromConfigFile($config)->run();

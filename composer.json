@@ -17,10 +17,6 @@
         "phpstan/phpstan": "^2.0",
         "phpunit/phpunit": "^13.0"
     },
-    "autoload": {
-        "psr-4": { "Anmeldung\\": "public/app/src/" },
-        "files": ["public/app/src/helpers.php"]
-    },
     "autoload-dev": {
         "psr-4": { "Anmeldung\\Tests\\": "tests/" }
     },

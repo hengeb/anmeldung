@@ -2,6 +2,6 @@
 
 declare(strict_types=1);
 
-require __DIR__ . '/../public/app/vendor/autoload.php';
+require __DIR__ . '/../public/app/autoload.php';
 
 date_default_timezone_set('Europe/Berlin');
