@@ -101,6 +101,7 @@
         padding-block: 1rem 2rem;
         border-block-start: 1px solid var(--line);
         & a { display: inline-flex; align-items: center; min-block-size: var(--target); color: var(--muted); }
+        & .source { font-size: .8125rem; text-decoration: none; }
     }
     .skip-link {
         position: absolute;

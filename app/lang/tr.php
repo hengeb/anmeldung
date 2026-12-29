@@ -9,6 +9,7 @@ return [
     'nav.privacy' => 'Gizlilik',
     'nav.imprint' => 'Künye',
     'nav.website' => 'Okulun web sitesi',
+    'nav.source' => 'Kaynak kodu',
     'nav.home' => 'Ana sayfaya git',
     'nav.back' => 'Geri',
     'nav.next' => 'İleri',

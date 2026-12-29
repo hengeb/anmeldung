@@ -9,6 +9,7 @@ return [
     'nav.privacy' => 'Ochrona danych',
     'nav.imprint' => 'Nota prawna',
     'nav.website' => 'Strona internetowa szkoły',
+    'nav.source' => 'Kod źródłowy',
     'nav.home' => 'Strona główna',
     'nav.back' => 'Wstecz',
     'nav.next' => 'Dalej',

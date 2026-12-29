@@ -9,6 +9,7 @@ return [
     'nav.privacy' => 'حماية البيانات',
     'nav.imprint' => 'بيانات الناشر',
     'nav.website' => 'موقع المدرسة',
+    'nav.source' => 'الشفرة المصدرية',
     'nav.home' => 'إلى الصفحة الرئيسية',
     'nav.back' => 'رجوع',
     'nav.next' => 'التالي',

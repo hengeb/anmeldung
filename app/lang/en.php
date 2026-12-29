@@ -9,6 +9,7 @@ return [
     'nav.privacy' => 'Privacy',
     'nav.imprint' => 'Legal notice',
     'nav.website' => 'School website',
+    'nav.source' => 'Source code',
     'nav.home' => 'Go to the home page',
     'nav.back' => 'Back',
     'nav.next' => 'Next',

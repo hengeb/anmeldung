@@ -4,7 +4,7 @@ Webanwendung, mit der Eltern einen Termin für das Anmeldegespräch an der Schul
 Die Erprobungsstufenleitung verwaltet Termine, Buchungen und Texte selbst.
 Produktiv: https://anmeldung.gymnasium-broich.de · Repo: github.com/hengeb/anmeldung
 
-**Status: Version 1 umgesetzt**, noch nicht auf dem Server.
+**Status: Version 1 ist in Betrieb** (seit Dezember 2026).
 
 ## 1. Grundsätze
 

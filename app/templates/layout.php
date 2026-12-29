@@ -56,6 +56,7 @@ $languagePath = $request->path !== '/link' && preg_match('#^/[\w/-]*$#D', $reque
     <a href="<?= e($url('/datenschutz')) ?>"><?= e($t('nav.privacy')) ?></a>
     <?php if ($school['imprint_url'] !== ''): ?><a href="<?= e($school['imprint_url']) ?>"><?= e($t('nav.imprint')) ?></a><?php endif ?>
     <?php if ($school['website'] !== ''): ?><a href="<?= e($school['website']) ?>"><?= e($t('nav.website')) ?></a><?php endif ?>
+    <a class="source" href="https://github.com/hengeb/anmeldung"><?= e($t('nav.source')) ?></a>
 </footer>
 </body>
 </html>

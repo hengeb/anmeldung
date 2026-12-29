@@ -9,6 +9,7 @@ return [
     'nav.privacy' => 'Захист даних',
     'nav.imprint' => 'Вихідні дані',
     'nav.website' => 'Сайт школи',
+    'nav.source' => 'Вихідний код',
     'nav.home' => 'На головну сторінку',
     'nav.back' => 'Назад',
     'nav.next' => 'Далі',
