@@ -14,8 +14,7 @@ assert($booking !== null);
 ?>
 <h1>Buchung verschieben</h1>
 <?= $render('admin/bookings/_slot', ['slot' => $slot]) ?>
-<p><strong><?= e($booking->data->childNames) ?></strong> (<?= e($booking->data->guardianName) ?>)
-    <?php if (isset($categories[$booking->categoryId ?? 0])): ?>, <?= e($categories[$booking->categoryId ?? 0]->name()) ?><?php endif ?></p>
+<p><strong><?= e($booking->data->childNames) ?></strong> (<?= e($booking->data->guardianName) ?>)<?php if (isset($categories[$booking->categoryId ?? 0])): ?>, <?= e($categories[$booking->categoryId ?? 0]->name()) ?><?php endif ?></p>
 <p class="hint"><?= $booking->email === null ? 'Es ist keine E-Mail-Adresse hinterlegt. Bitte benachrichtigen Sie die Familie selbst.' : 'Die Familie erhält eine E-Mail an ' . e($booking->email) . '.' ?></p>
 <?php if ($days === []): ?>
     <p class="notice" data-kind="info">Es gibt keinen freien künftigen Termin. <a href="/admin">Zurück</a></p>
